@@ -1,0 +1,6 @@
+[
+  {"id": "M1", "name": "CNC lathe", "type": "lathe", "capabilities": ["turning", "drilling"]},
+  {"id": "M2", "name": "CNC mill", "type": "mill", "capabilities": ["milling", "drilling"]},
+  {"id": "M3", "name": "CNC mill", "type": "mill", "capabilities": ["milling", "drilling"]},
+  {"id": "M4", "name": "Grinder", "type": "grinder", "capabilities": ["grinding"]}
+]

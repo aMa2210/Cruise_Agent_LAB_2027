@@ -1,0 +1,18 @@
+{
+  "about": "Event scripts for the simulation. 'at' is minutes since the clock origin. alarm: repair_min is the TRUE repair duration, hidden from every tool. maintenance with logged=false is real on the floor but never written to the records.",
+  "alarm_m2": [
+    {"at": 150, "type": "alarm", "machine_id": "M2", "code": 2051, "repair_min": 200}
+  ],
+  "stale_m3": [
+    {"at": 135, "type": "maintenance", "machine_id": "M3", "logged": false, "duration_min": 420,
+     "description": "Ad-hoc spindle chiller repair, arranged verbally"},
+    {"at": 150, "type": "alarm", "machine_id": "M2", "code": 2051, "repair_min": 200}
+  ],
+  "full_shift": [
+    {"at": 50, "type": "alarm", "machine_id": "M1", "code": 4025, "repair_min": 15},
+    {"at": 150, "type": "alarm", "machine_id": "M2", "code": 2051, "repair_min": 200},
+    {"at": 300, "type": "alarm", "machine_id": "M4", "code": 5010, "repair_min": 20},
+    {"at": 390, "type": "maintenance", "machine_id": "M3", "logged": true, "duration_min": 60,
+     "description": "Ad-hoc coolant filter change"}
+  ]
+}

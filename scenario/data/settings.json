@@ -1,0 +1,8 @@
+{
+  "scenario_date": "2026-03-02",
+  "clock_origin": "08:00",
+  "time_unit": "minutes since clock_origin on day 1; the cell runs continuously, shift after shift",
+  "default_assumed_downtime_min": 240,
+  "alarm_time_min": 150,
+  "default_true_repair_min": 200
+}

@@ -1,0 +1,31 @@
+[
+  {"id": "J01", "name": "Shaft A", "due": 330, "operations": [
+    {"capability": "turning", "duration": 60},
+    {"capability": "milling", "duration": 90},
+    {"capability": "grinding", "duration": 45}]},
+  {"id": "J02", "name": "Housing B", "due": 300, "operations": [
+    {"capability": "milling", "duration": 120},
+    {"capability": "drilling", "duration": 40}]},
+  {"id": "J03", "name": "Flange C", "due": 300, "operations": [
+    {"capability": "turning", "duration": 45},
+    {"capability": "drilling", "duration": 30},
+    {"capability": "grinding", "duration": 30}]},
+  {"id": "J04", "name": "Bracket D", "due": 420, "operations": [
+    {"capability": "milling", "duration": 80},
+    {"capability": "drilling", "duration": 30}]},
+  {"id": "J05", "name": "Shaft E", "due": 480, "operations": [
+    {"capability": "turning", "duration": 70},
+    {"capability": "milling", "duration": 60},
+    {"capability": "grinding", "duration": 50}]},
+  {"id": "J06", "name": "Plate F", "due": 540, "operations": [
+    {"capability": "milling", "duration": 100},
+    {"capability": "grinding", "duration": 40}]},
+  {"id": "J07", "name": "Gear blank G", "due": 600, "operations": [
+    {"capability": "turning", "duration": 50},
+    {"capability": "milling", "duration": 70},
+    {"capability": "drilling", "duration": 20},
+    {"capability": "grinding", "duration": 40}]},
+  {"id": "J08", "name": "Cover H", "due": 660, "operations": [
+    {"capability": "milling", "duration": 60},
+    {"capability": "drilling", "duration": 25}]}
+]
