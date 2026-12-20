@@ -1,7 +1,110 @@
 # llm_agent: owned by the LLM side
 
-This folder belongs to the LLM side: the agent loop, the Ollama calls, the permission layer, the Streamlit interface, and the guard switches.
-So far it holds only an example prompt, [system_prompt.example.md](system_prompt.example.md). The rest of the code is still to be written.
+The agent answers questions about the machines. When an alarm arrives, it prepares a maintenance ticket and a new schedule for the shift lead to approve. It runs on a small local model through Ollama. See [Status](#status) for what is missing.
+
+## Run it
+
+You need [Ollama](https://ollama.com) running. From the root of the repository:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r llm_agent/requirements.txt
+ollama pull qwen2.5:3b
+
+.venv/bin/python -m llm_agent.agent "What does alarm 2051 mean?"
+.venv/bin/python -m llm_agent.agent --preset example2 --model qwen3:4b --prompt goals --guards off
+```
+
+Without a question, the agent handles the message that comes with the preset. The defaults are `qwen2.5:3b`, prompt `conditions` and guards on. That is the best of the 3B setups, but it passes only 2 alarms out of 6. Once the model is downloaded, everything runs offline.
+
+| File | Content |
+|---|---|
+| [agent.py](agent.py) | The agent, as a LangGraph graph |
+| [prompts/](prompts/) | `steps`: the alarm procedure as an ordered list of steps. `goals`: only what to achieve. `conditions`: what to do and when it applies |
+| [benchmark.py](benchmark.py) | The mini benchmark |
+| [results/](results/) | [results.md](results/results.md) with all the tables, and one JSON file per run with every tool call and answer |
+| [system_prompt.example.md](system_prompt.example.md) | The example prompt provided at the start, not used by the code |
+
+## How it works
+
+```
+START -> model -> tool -> model -> ... -> check -> END
+                              ^             |
+                              +-------------+  something is missing
+```
+
+`model` sends the conversation to the model, which asks for a tool or answers.
+
+`tool` runs one tool and adds the result to the conversation. It runs one per step because a call can need the previous result: `apply_schedule` needs the `plan_id` that `reschedule` returns.
+
+`check` runs when the model says it has finished an alarm. It looks at the requests recorded in the simulation and, if a ticket or a plan is missing, tells the model so and sends it back, at most twice. A plan computed before the alarm does not count.
+
+`--guards on|off` switches two guards:
+
+| Guard | What it does |
+|---|---|
+| Ticket block | Refuses a ticket when the manual says the machine's alarm does not need a technician. If the ticket was already requested, returns that request instead of creating a second one |
+| `check` node | Reminds the model of missing work. The benchmark counts the reminders |
+
+The project design has two other guards, approval and "cite or say not found". They have no switch yet. Approval is always on, because the write tools only create requests. Citing the manual is only an instruction in the prompt.
+
+When work is still missing at the end, the program prints `NOT DONE`, even if the model says everything is done. It prints `NOTE` if the last reply was cut off or no complete plan exists.
+
+Llama 3.2 needs a workaround. Its Ollama template shows the tools only when the last message comes from the user, so after the first tool result the model no longer sees them. For this model `agent.py` repeats the tools in the system prompt (see `MODEL_SETTINGS`).
+
+## Results
+
+This is a first screening on 6 alarms and 6 questions, not the 25-case test set. Each case ran once, with temperature 0 and the clock stopped, on an Apple M2 with 8 GB of memory (20 December 2026). Times are medians, with the maximum in brackets.
+
+| Model | Prompt | Guards | Alarms | Ticket right | Plan submitted | Questions | Seconds per alarm |
+|---|---|---|---|---|---|---|---|
+| `qwen2.5:3b` | steps | off | 0/6 | 4/6 | 0/6 | 3/6 | 24 (31) |
+| `qwen2.5:3b` | steps | on | 0/6 | 5/6 | 1/6 | 3/6 | 37 (84) |
+| `qwen2.5:3b` | conditions | off | 0/6 | 4/6 | 0/6 | 3/6 | 20 (36) |
+| `qwen2.5:3b` | conditions | on | 2/6 | 6/6 | 2/6 | 3/6 | 29 (50) |
+| `qwen2.5:3b` | goals | off | 0/6 | 5/6 | 0/6 | 3/6 | 34 (54) |
+| `qwen2.5:3b` | goals | on | 0/6 | 6/6 | 0/6 | 3/6 | 96 (172) |
+| `llama3.2:3b` | steps | off | 0/6 | 5/6 | 1/6 | 2/6 | 8 (23) |
+| `llama3.2:3b` | steps | on | 1/6 | 5/6 | 2/6 | 2/6 | 26 (31) |
+| `llama3.2:3b` | goals | off | 0/6 | 3/6 | 0/6 | 3/6 | 8 (11) |
+| `llama3.2:3b` | goals | on | 0/6 | 5/6 | 1/6 | 3/6 | 27 (30) |
+| `qwen3:4b` | goals | on | 4/6 | 5/6 | 4/6 | 6/6 | 375 (600) |
+
+An alarm passes if the ticket is right (one, for the right machine and alarm, if the manual requires a technician; none otherwise), a plan is submitted and no downtime is invented. A question passes if the expected tools are called, the key facts are in the answer and nothing is requested.
+
+None of the 3B setups handles alarms reliably. They usually get the ticket right but do not submit the plan: the model writes that it will call `apply_schedule`, or that the plan is waiting for approval, without calling the tool. The reminders seldom help. `qwen3:4b` passes 4 alarms out of 6, but it needed 9 reminders and takes about 6 minutes per alarm.
+
+The results depend heavily on the prompt wording. The first version of `steps` asked for a ticket on every alarm, which is against the shop procedure. With that version `qwen2.5:3b` passed 4 alarms with guards on and 2 with guards off. After we made the ticket conditional, it passed none. Those first runs are not in `results/`.
+
+Limits of these numbers:
+
+- With 6 cases and one run each, a difference of one or two means nothing.
+- We wrote the prompts while looking at some of these cases, so new cases will probably score lower.
+- `qwen3:4b` ran only with `goals` and guards on, so it cannot be compared with the other models on equal terms.
+- Results can change slightly between runs even at temperature 0. We repeated three setups, and in two alarms the final text changed while the tool calls stayed the same.
+- The alarm score checks the requests and ignores the text written for the shift lead. That text should cite the manual entry and state the assumed downtime, and often does not.
+- A question can pass with a wrong detail in the answer. `qwen3:4b` passes "replacement" while saying that alarm 2051 needs no technician, and passes "status" while mentioning approval requests it never made.
+
+To repeat a run or add a model (each run replaces its own JSON file and rebuilds `results.md`):
+
+```bash
+.venv/bin/python -m llm_agent.benchmark --model qwen2.5:3b --prompt steps --guards on
+.venv/bin/python -m llm_agent.benchmark --report    # only score the saved runs again
+```
+
+`qwen3:4b` is under Apache 2.0. `qwen2.5:3b` is under the Qwen Research License, which does not allow commercial use.
+
+## Status
+
+Phases are those of the roadmap in the presentation.
+
+| Phase | State |
+|---|---|
+| 0. Model choice (gate A) | Three models compared, none reliable on alarms yet. The success rate required to pass the gate is not defined |
+| 2. Agent loop | Works for one event at a time. No follow-up messages in the same conversation |
+| 3. Permissions and guards | Requests wait for approval, but the agent is not told the outcome. The approval and citation guards have no switch |
+| 4. Interface | Not started. `streamlit` is not in `requirements.txt` |
+| 5. Test set (gate B) | Not started. 7 of the 25 cases (Q02, Q03, A02, A03, A04, S02, S03) first need follow-up messages or the missing switches |
 
 ## What you get from scenario
 
