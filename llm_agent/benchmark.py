@@ -2,12 +2,15 @@
 
     .venv/bin/python -m llm_agent.benchmark --model qwen2.5:3b --prompt goals --guards on
     .venv/bin/python -m llm_agent.benchmark --report      # score the saved runs again, rebuild results.md
+    OLLAMA_HOST=http://127.0.0.1:11435 .venv/bin/python -m llm_agent.benchmark --model llama3.1:8b --results h200
 
 One run is one model + prompt + guards. It writes results/<run>.json, with every tool call and answer,
-and rebuilds results/results.md from all the runs found there.
+and rebuilds results/results.md from all the runs found there. --results <name> uses results/<name>/
+instead, for runs made elsewhere (for example on a server reached through OLLAMA_HOST).
 """
 import argparse
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -31,7 +34,8 @@ QUESTIONS = [
     ("status", "How is machine 2 doing?", ["get_machine_status"], [r"2051", r"down|stopped"]),
     ("repair time", "When will machine 2 be fixed?", [],
      [r"technician", r"not known|unknown|(don't|do not|doesn't|does not) (know|give|provide|specify|state|contain|include)"
-                     r"|(cannot|can't) (be )?determine|(couldn't|could not) find|no (specific )?repair time"],
+                     r"|(cannot|can't) (be )?determine|(couldn't|could not) find|no (specific )?repair time"
+                     r"|(doesn't|does not) have (any )?information|has no (answer|information)"],
      r"\b\d+ ?-?(min|hour|hr|h\b|day)|(fixed|repaired|back|ready)\b[^.]{0,40}\b(at|by|around)\b[^.]{0,15}\d{1,2}:\d\d"),
     ("alarm meaning", "What does alarm 2051 mean?", ["search_manual"], [r"overload", r"bearing", r"RM-09"]),
     ("replacement", "What is the status of M2, and which machine can take over its work?",
@@ -69,16 +73,17 @@ def score(case):
             "no write request": not {"create_ticket", "apply_schedule"} & set(done)}
 
 
-def run(model, prompt, guards):
+def run(model, prompt, guards, folder=RESULTS):
     for m in ollama.ps().models:                          # one model in memory at a time
         ollama.generate(model=m.model, keep_alive=0)
     ollama.chat(model=model, messages=[{"role": "user", "content": "hi"}], options={   # load it, not timed
         "num_predict": 1, "num_ctx": MODEL_SETTINGS.get(model, {}).get("context", CONTEXT_TOKENS)})
-    data = {"model": model, "prompt": prompt, "guards": guards, "date": time.strftime("%Y-%m-%d"), "cases": []}
+    data = {"model": model, "prompt": prompt, "guards": guards, "date": time.strftime("%Y-%m-%d"),
+            "ollama": os.environ.get("OLLAMA_HOST", "local"), "cases": []}
     todo = [("alarm", f"{code} on {mid}", (mid, code)) for mid, code, _ in ALARMS]
     todo += [("question", q[0], q[1]) for q in QUESTIONS]
-    RESULTS.mkdir(exist_ok=True)
-    path = RESULTS / f"{re.sub('[:/]', '-', model)}_{prompt}_guards-{guards}.json"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{re.sub('[:/]', '-', model)}_{prompt}_guards-{guards}.json"
     partial = path.with_suffix(".partial")                # saved after every case, replaces the old run only at the end
     for kind, name, spec in todo:
         if kind == "alarm":
@@ -103,8 +108,8 @@ def run(model, prompt, guards):
     partial.replace(path)
 
 
-def report():
-    runs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(RESULTS.glob("*.json"))]
+def report(folder=RESULTS):
+    runs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("*.json"))]
     for case in (c for r in runs for c in r["cases"]):
         case["checks"] = score(case)
         case["passed"] = all(case["checks"].values())
@@ -144,16 +149,18 @@ def report():
             tools = ", ".join(t["tool"] + ("" if t["ok"] else " (error)") for t in c["calls"]) or "none"
             out.append(f"| {c['name']} | {'pass' if c['passed'] else '**FAIL**'} | {failed} | {tools} | {' '.join(c.get('notes', []))} | {c['seconds']:.0f} |")
         out.append("")
-    (RESULTS / "results.md").write_text("\n".join(out), encoding="utf-8")
-    print("Wrote", RESULTS / "results.md")
+    (folder / "results.md").write_text("\n".join(out), encoding="utf-8")
+    print("Wrote", folder / "results.md")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     add_options(parser)
     parser.add_argument("--report", action="store_true", help="only rebuild results.md")
+    parser.add_argument("--results", metavar="NAME", help="save in results/NAME/ instead of results/")
     options = parser.parse_args()
+    folder = RESULTS / options.results if options.results else RESULTS
     if not options.report:
         options.model = require_model(options.model)
-        run(options.model, options.prompt, options.guards)
-    report()
+        run(options.model, options.prompt, options.guards, folder)
+    report(folder)

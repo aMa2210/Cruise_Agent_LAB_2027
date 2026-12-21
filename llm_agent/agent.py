@@ -31,6 +31,8 @@ MODEL_SETTINGS = {
     # Ollama's Llama template shows the tools only when the last message comes from the user, so after
     # a tool result the model no longer sees them. Repeating them in the system prompt keeps them visible.
     "llama3.2:3b": {"repeat_tools": True},
+    "llama3.1:8b": {"repeat_tools": True},
+    "llama3.3:70b": {"repeat_tools": True},
     # It reasons at length before every reply: an alarm does not fit in 8192 tokens.
     "qwen3:4b": {"context": 12288},
 }

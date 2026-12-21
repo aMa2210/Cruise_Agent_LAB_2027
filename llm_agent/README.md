@@ -22,7 +22,7 @@ Without a question, the agent handles the message that comes with the preset. Th
 | [agent.py](agent.py) | The agent, as a LangGraph graph |
 | [prompts/](prompts/) | `steps`: the alarm procedure as an ordered list of steps. `goals`: only what to achieve. `conditions`: what to do and when it applies |
 | [benchmark.py](benchmark.py) | The mini benchmark |
-| [results/](results/) | [results.md](results/results.md) with all the tables, and one JSON file per run with every tool call and answer |
+| [results/](results/) | [results.md](results/results.md) with all the tables, and one JSON file per run with every tool call and answer. [results/h200/](results/h200/results.md) has the runs on a GPU server |
 | [system_prompt.example.md](system_prompt.example.md) | The example prompt provided at the start, not used by the code |
 
 ## How it works
@@ -50,7 +50,7 @@ The project design has two other guards, approval and "cite or say not found". T
 
 When work is still missing at the end, the program prints `NOT DONE`, even if the model says everything is done. It prints `NOTE` if the last reply was cut off or no complete plan exists.
 
-Llama 3.2 needs a workaround. Its Ollama template shows the tools only when the last message comes from the user, so after the first tool result the model no longer sees them. For this model `agent.py` repeats the tools in the system prompt (see `MODEL_SETTINGS`).
+The Llama models need a workaround. Their Ollama template shows the tools only when the last message comes from the user, so after the first tool result the model no longer sees them. For `llama3.2:3b`, `llama3.1:8b` and `llama3.3:70b`, `agent.py` repeats the tools in the system prompt (see `MODEL_SETTINGS`). A side effect: the 3B model sometimes answers with a piece of JSON instead of text.
 
 ## Results
 
@@ -85,14 +85,39 @@ Limits of these numbers:
 - The alarm score checks the requests and ignores the text written for the shift lead. That text should cite the manual entry and state the assumed downtime, and often does not.
 - A question can pass with a wrong detail in the answer. `qwen3:4b` passes "replacement" while saying that alarm 2051 needs no technician, and passes "status" while mentioning approval requests it never made.
 
-To repeat a run or add a model (each run replaces its own JSON file and rebuilds `results.md`):
+### Llama models on a GPU server
+
+To see whether a bigger model fixes the alarms, we ran the three Llama sizes on one NVIDIA H200 (141 GB), with Ollama 0.40.25 in a container (21 December 2026). The agent and the benchmark ran on the laptop and reached the server through an SSH tunnel. Prompt `conditions`, guards on, plus `llama3.2:3b` with `steps` to compare with the laptop.
+
+| Model | Prompt | Guards | Alarms | Ticket right | Plan submitted | Questions | Seconds per alarm |
+|---|---|---|---|---|---|---|---|
+| `llama3.2:3b` | conditions | on | 1/6 | 4/6 | 1/6 | 2/6 | 2 (4) |
+| `llama3.2:3b` | steps | on | 0/6 | 5/6 | 1/6 | 2/6 | 2 (4) |
+| `llama3.1:8b` | conditions | on | 0/6 | 4/6 | 1/6 | 3/6 | 3 (4) |
+| `llama3.3:70b` | conditions | on | 6/6 | 6/6 | 6/6 | 4/6 | 13 (22) |
+
+`llama3.3:70b` passes every alarm. Each time it checks the machine, reads the manual, finds the affected jobs and the alternatives, requests a ticket only when the manual asks for a technician, and submits the plan. It needed one reminder in all. Five of the six replies cite the manual entry, for example `[RM-09]`. The two questions it fails are real mistakes: it names M3 but not M1 as a replacement for M2, and when asked about "the mill" it assumes M2 instead of asking which of the two mills.
+
+The GPU makes the small models faster but not better. `llama3.1:8b` does no better than the 3B model: it computes the plan and almost never submits it. `llama3.2:3b` with `steps` passes 0 alarms here and 1 on the laptop, which is the run-to-run variation described above.
+
+The 70B model needs about 43 GB of GPU memory, so it is not a candidate for the laptop. We ran it only to show that the alarm failures come from model size, not from the agent code. The small models still need help, for example the code submitting the plan after `reschedule`.
+
+### Repeating a run
+
+Each run replaces its own JSON file and rebuilds `results.md`:
 
 ```bash
 .venv/bin/python -m llm_agent.benchmark --model qwen2.5:3b --prompt steps --guards on
 .venv/bin/python -m llm_agent.benchmark --report    # only score the saved runs again
 ```
 
-`qwen3:4b` is under Apache 2.0. `qwen2.5:3b` is under the Qwen Research License, which does not allow commercial use.
+To use Ollama on another machine, set `OLLAMA_HOST` and save the results in their own folder:
+
+```bash
+OLLAMA_HOST=http://127.0.0.1:11435 .venv/bin/python -m llm_agent.benchmark --model llama3.3:70b --results h200
+```
+
+`qwen3:4b` is under Apache 2.0. `qwen2.5:3b` is under the Qwen Research License, which does not allow commercial use. The Llama models are under the Llama Community Licenses (3.1, 3.2 and 3.3), which allow commercial use with some conditions.
 
 ## Status
 
@@ -100,7 +125,7 @@ Phases are those of the roadmap in the presentation.
 
 | Phase | State |
 |---|---|
-| 0. Model choice (gate A) | Three models compared, none reliable on alarms yet. The success rate required to pass the gate is not defined |
+| 0. Model choice (gate A) | Three small models compared on the laptop, none reliable on alarms. On a GPU server `llama3.3:70b` passes all 6 alarms, so model size is the limit. The success rate required to pass the gate is not defined |
 | 2. Agent loop | Works for one event at a time. No follow-up messages in the same conversation |
 | 3. Permissions and guards | Requests wait for approval, but the agent is not told the outcome. The approval and citation guards have no switch |
 | 4. Interface | Not started. `streamlit` is not in `requirements.txt` |
