@@ -6,6 +6,7 @@
 
     .venv/bin/python -m llm_agent.agent "What does alarm 2051 mean?"
     .venv/bin/python -m llm_agent.agent --preset example2 --model qwen3:4b --prompt goals --guards off
+    .venv/bin/python -m llm_agent.agent "How is machine 2 doing?" --chat     # then keep asking
 """
 import argparse
 import json
@@ -211,16 +212,19 @@ def build_graph(sc, event, model, guards=True, verbose=True):
     return graph.compile()
 
 
-def run_agent(sc, event, model=DEFAULT_MODEL, prompt=DEFAULT_PROMPT, guards=True, verbose=True):
+def run_agent(sc, event, model=DEFAULT_MODEL, prompt=DEFAULT_PROMPT, guards=True, verbose=True, history=None):
     """Handle one event: {"type": "alarm", "text", "machine_id", "alarm_code"} or {"type": "user_message", "text"}.
 
+    `history`: the `conversation` returned by the previous call, to continue the same conversation;
+    None starts a new one. The model then sees the earlier questions, tool results and answers.
+
     Returns the answer (None if the steps ran out), the tool calls, how often the guards stepped in,
-    `missing`: what the alarm still needs, and `notes`: what else the reader must know. The caller must
-    show `missing` and `notes`, whatever the answer claims.
+    `missing`: what the alarm still needs, `notes`: what else the reader must know, and `conversation`:
+    every message so far. The caller must show `missing` and `notes`, whatever the answer claims.
     """
     earlier = {*sc.requests, *sc.plans}
-    start = {"messages": [{"role": "system", "content": system_prompt(model, prompt)},
-                          {"role": "user", "content": event["text"]}],
+    before = history or [{"role": "system", "content": system_prompt(model, prompt)}]
+    start = {"messages": before + [{"role": "user", "content": event["text"]}],
              "calls": [], "steps": 0, "reminders": 0, "blocked": 0, "cut_off": False}
     end = build_graph(sc, event, model, guards, verbose).invoke(start, {"recursion_limit": 3 * MAX_STEPS + 2})
     last = end["messages"][-1]
@@ -232,7 +236,8 @@ def run_agent(sc, event, model=DEFAULT_MODEL, prompt=DEFAULT_PROMPT, guards=True
         notes.append(f"No complete plan exists: {', '.join(impossible)} cannot be scheduled.")
     return {"answer": None if isinstance(last, dict) else last.content,   # a dict is a tool result: no answer
             "calls": end["calls"], "steps": end["steps"], "reminders": end["reminders"],
-            "blocked": end["blocked"], "missing": missing_work(sc, event, earlier), "notes": notes}
+            "blocked": end["blocked"], "missing": missing_work(sc, event, earlier), "notes": notes,
+            "conversation": end["messages"]}
 
 
 def add_options(parser):
@@ -253,6 +258,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("question", nargs="?", help="default: the message that comes with the preset")
     parser.add_argument("--preset", default="example1")
+    parser.add_argument("--chat", action="store_true", help="after the answer, keep asking in the same conversation")
     add_options(parser)
     options = parser.parse_args()
     options.model = require_model(options.model)
@@ -261,13 +267,21 @@ if __name__ == "__main__":
     event = {"type": "user_message", "text": options.question} if options.question else sc.trigger
     if not event:
         parser.error(f"preset {options.preset} has no message of its own: write a question")
-    print("QUESTION", event["text"])
-    result = run_agent(sc, event, options.model, options.prompt, options.guards == "on")
-    if result["answer"] is None:
-        print("ANSWER   (none: stopped after", MAX_STEPS, "steps)")
-    else:
-        print("ANSWER  ", result["answer"] or "(the model returned an empty answer)")
-    for item in result["missing"]:
-        print("NOT DONE", item)
-    for item in result["notes"]:
-        print("NOTE    ", item)
+    conversation = None
+    while True:
+        print("QUESTION", event["text"])
+        result = run_agent(sc, event, options.model, options.prompt, options.guards == "on", history=conversation)
+        if result["answer"] is None:
+            print("ANSWER   (none: stopped after", MAX_STEPS, "steps)")
+        else:
+            print("ANSWER  ", result["answer"] or "(the model returned an empty answer)")
+        for item in result["missing"]:
+            print("NOT DONE", item)
+        for item in result["notes"]:
+            print("NOTE    ", item)
+        if not options.chat:
+            break
+        text = input("\nNext message (empty line to stop): ").strip()
+        if not text:
+            break
+        conversation, event = result["conversation"], {"type": "user_message", "text": text}

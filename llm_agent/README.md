@@ -13,9 +13,10 @@ ollama pull qwen2.5:3b
 
 .venv/bin/python -m llm_agent.agent "What does alarm 2051 mean?"
 .venv/bin/python -m llm_agent.agent --preset example2 --model qwen3:4b --prompt goals --guards off
+.venv/bin/python -m llm_agent.agent "How is machine 2 doing?" --chat
 ```
 
-Without a question, the agent handles the message that comes with the preset. The defaults are `qwen2.5:3b`, prompt `conditions` and guards on. That is the best of the 3B setups, but it passes only 2 alarms out of 6. Once the model is downloaded, everything runs offline.
+Without a question, the agent handles the message that comes with the preset. With `--chat` you can keep writing after each answer, in the same conversation. The defaults are `qwen2.5:3b`, prompt `conditions` and guards on. That is the best of the 3B setups, but it passes only 2 alarms out of 6. Once the model is downloaded, everything runs offline.
 
 | File | Content |
 |---|---|
@@ -47,6 +48,8 @@ START -> model -> tool -> model -> ... -> check -> END
 | `check` node | Reminds the model of missing work. The benchmark counts the reminders |
 
 The project design has two other guards, approval and "cite or say not found". They have no switch yet. Approval is always on, because the write tools only create requests. Citing the manual is only an instruction in the prompt.
+
+A conversation can go on: `run_agent` returns every message so far as `conversation`, and the next call takes it as `history` and adds the new message at the end. The model then sees the earlier questions, tool results and answers, so "When will it be fixed?" after "How is machine 2 doing?" is about M2. The step and reminder counts start again at each message.
 
 When work is still missing at the end, the program prints `NOT DONE`, even if the model says everything is done. It prints `NOTE` if the last reply was cut off or no complete plan exists.
 
@@ -83,6 +86,8 @@ Limits of these numbers:
 - `qwen3:4b` ran only with `goals` and guards on, so it cannot be compared with the other models on equal terms.
 - Results can change slightly between runs even at temperature 0. We repeated three setups, and in two alarms the final text changed while the tool calls stayed the same.
 - The alarm score checks the requests and ignores the text written for the shift lead. That text should cite the manual entry and state the assumed downtime, and often does not.
+- A conversation grows with every message. One alarm and one follow-up already take about 5,100 of the 8,192 tokens the model sees, so a long conversation will not fit. Nothing warns about this yet.
+- With a follow-up, `qwen2.5:3b` understands which machine "it" is, but on "When will it be fixed?" it answers without calling `search_manual` and gets the manual wrong: it cites a maintenance log entry and says no technician is needed.
 - A question can pass with a wrong detail in the answer. `qwen3:4b` passes "replacement" while saying that alarm 2051 needs no technician, and passes "status" while mentioning approval requests it never made.
 
 ### Llama models on a GPU server
@@ -126,7 +131,7 @@ Phases are those of the roadmap in the presentation.
 | Phase | State |
 |---|---|
 | 0. Model choice (gate A) | Three small models compared on the laptop, none reliable on alarms. On a GPU server `llama3.3:70b` passes all 6 alarms, so model size is the limit. The success rate required to pass the gate is not defined |
-| 2. Agent loop | Works for one event at a time. No follow-up messages in the same conversation |
+| 2. Agent loop | Works, also with follow-up messages in the same conversation (`--chat`). The benchmark does not test follow-ups yet |
 | 3. Permissions and guards | Requests wait for approval, but the agent is not told the outcome. The approval and citation guards have no switch |
 | 4. Interface | Not started. `streamlit` is not in `requirements.txt` |
 | 5. Test set (gate B) | Not started. 7 of the 25 cases (Q02, Q03, A02, A03, A04, S02, S03) first need follow-up messages or the missing switches |

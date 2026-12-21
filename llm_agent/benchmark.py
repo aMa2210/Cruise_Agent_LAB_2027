@@ -99,6 +99,7 @@ def run(model, prompt, guards, folder=RESULTS):
             result = {"answer": None, "calls": [], "steps": 0, "reminders": 0, "blocked": 0, "missing": [],
                       "notes": [f"Stopped by an error: {type(e).__name__}: {e}"]}
         seconds = round(time.time() - start, 1)
+        result.pop("conversation", None)                  # the messages: not needed in the results file
         case = {"kind": kind, "name": name, "seconds": seconds, "input": event["text"], **result,
                 "requests": [r["summary"] for r in sc.requests.values()]}
         data["cases"].append(case)
