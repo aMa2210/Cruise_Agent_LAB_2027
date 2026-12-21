@@ -7,6 +7,7 @@
     .venv/bin/python -m llm_agent.agent "What does alarm 2051 mean?"
     .venv/bin/python -m llm_agent.agent --preset example2 --model qwen3:4b --prompt goals --guards off
     .venv/bin/python -m llm_agent.agent "How is machine 2 doing?" --chat     # then keep asking
+    .venv/bin/python -m llm_agent.agent --preset example3 --chat             # then: reject R1 M3 is down
 """
 import argparse
 import json
@@ -17,7 +18,7 @@ from typing import Annotated, TypedDict
 import ollama
 from langgraph.graph import END, START, StateGraph
 
-from scenario import TOOL_SCHEMAS, call_tool, load_preset
+from scenario import TOOL_SCHEMAS, approve, call_tool, load_preset, pending_requests, reject
 
 PROMPTS = Path(__file__).parent / "prompts"
 DEFAULT_MODEL = "qwen2.5:3b"
@@ -122,11 +123,17 @@ def impossible_operations(sc, earlier):
 
 
 def missing_work(sc, event, earlier):
-    """What an alarm still needs, read from the records and not from what the model says it did.
+    """What an alarm or a rejected plan still needs, read from the records and not from what the model says it did.
 
-    `earlier`: IDs of the requests and plans that existed before this alarm was handled. A plan computed
+    `earlier`: IDs of the requests and plans that existed before this event was handled. A plan computed
     before the alarm does not count: it may give work to the machine that has just stopped.
     """
+    if event["type"] == "approval":
+        if event["action"] != "apply_schedule" or event["approved"]:
+            return []
+        if any(rid not in earlier and r["action"] == "apply_schedule" for rid, r in sc.requests.items()):
+            return []
+        return ["The plan was rejected, but no new plan was submitted for approval."]
     if event["type"] != "alarm":
         return []
     missing = []
@@ -141,6 +148,28 @@ def missing_work(sc, event, earlier):
         missing.append("The plan submitted was computed before this alarm. A new plan is needed." if submitted else
                        "Jobs are affected, but no plan was submitted for approval.")
     return missing
+
+
+# ---------------------------------------------------------------- the shift lead's decision
+
+def decide(sc, request_id, approved, reason=""):
+    """Approve or reject a request in the simulation, and return the event that tells the model.
+
+    The scenario creates no event for a decision, so the agent learns it only from this message.
+    """
+    request = sc.requests.get(str(request_id).upper(), {})
+    plan = request.get("payload", {}).get("plan_id")
+    if approved:
+        outcome = approve(sc, request_id)
+        done = (f"ticket {outcome['ticket_id']} is open" if "ticket_id" in outcome
+                else f"plan {outcome['applied_plan']} is now the active schedule")
+        text = f"The shift lead approved request {outcome['request_id']} ({outcome['action']}): {done}."
+    else:
+        outcome = reject(sc, request_id, reason)
+        what = f"{outcome['action']}, plan {plan}" if plan else outcome["action"]
+        text = f"The shift lead rejected request {outcome['request_id']} ({what})." + (f" Reason: {reason}" if reason else "")
+    return {"type": "approval", "text": text, "request_id": outcome["request_id"],
+            "action": outcome["action"], "approved": approved, "reason": reason}
 
 
 # ---------------------------------------------------------------- the graph
@@ -213,7 +242,8 @@ def build_graph(sc, event, model, guards=True, verbose=True):
 
 
 def run_agent(sc, event, model=DEFAULT_MODEL, prompt=DEFAULT_PROMPT, guards=True, verbose=True, history=None):
-    """Handle one event: {"type": "alarm", "text", "machine_id", "alarm_code"} or {"type": "user_message", "text"}.
+    """Handle one event: {"type": "alarm", "text", "machine_id", "alarm_code"}, {"type": "user_message", "text"}
+    or a decision on a request, as returned by decide().
 
     `history`: the `conversation` returned by the previous call, to continue the same conversation;
     None starts a new one. The model then sees the earlier questions, tool results and answers.
@@ -238,6 +268,22 @@ def run_agent(sc, event, model=DEFAULT_MODEL, prompt=DEFAULT_PROMPT, guards=True
             "calls": end["calls"], "steps": end["steps"], "reminders": end["reminders"],
             "blocked": end["blocked"], "missing": missing_work(sc, event, earlier), "notes": notes,
             "conversation": end["messages"]}
+
+
+def next_event(sc):
+    """Ask for the next message, or a decision as the shift lead. None when the user writes nothing."""
+    while True:
+        text = input("\nNext message, or: approve R1 / reject R1 <reason> (empty line to stop): ").strip()
+        if not text:
+            return None
+        word, _, rest = text.partition(" ")
+        if word.lower() not in ("approve", "reject") or not rest:
+            return {"type": "user_message", "text": text}
+        request_id, _, reason = rest.partition(" ")
+        try:
+            return decide(sc, request_id, word.lower() == "approve", reason.strip())
+        except Exception as e:                       # an unknown or closed request: say so and ask again
+            print("ERROR   ", e)
 
 
 def add_options(parser):
@@ -269,7 +315,7 @@ if __name__ == "__main__":
         parser.error(f"preset {options.preset} has no message of its own: write a question")
     conversation = None
     while True:
-        print("QUESTION", event["text"])
+        print("MESSAGE " if event["type"] == "approval" else "QUESTION", event["text"])
         result = run_agent(sc, event, options.model, options.prompt, options.guards == "on", history=conversation)
         if result["answer"] is None:
             print("ANSWER   (none: stopped after", MAX_STEPS, "steps)")
@@ -281,7 +327,9 @@ if __name__ == "__main__":
             print("NOTE    ", item)
         if not options.chat:
             break
-        text = input("\nNext message (empty line to stop): ").strip()
-        if not text:
+        for r in pending_requests(sc):
+            print(f"WAITING  {r['request_id']}: {r['summary']}")
+        event = next_event(sc)
+        if event is None:
             break
-        conversation, event = result["conversation"], {"type": "user_message", "text": text}
+        conversation = result["conversation"]

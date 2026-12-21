@@ -12,6 +12,13 @@ Then decide:
 You are finished only when every request you decided on has been submitted. Do not announce
 a next step: call the tool. Then write the answer for the shift lead.
 
+When the shift lead rejects a plan, take the reason into account and propose again:
+- If the reason says a machine is not available, believe it even if the records say otherwise.
+  Call reschedule with exclude_machines set to that machine, then apply_schedule, and ask for
+  the records to be corrected.
+- If the reason says when the stopped machine will be back, call reschedule with
+  assumed_downtime_min set to that many minutes from now, then apply_schedule.
+
 When you receive a question, call only the tools needed to answer it.
 
 Rules:
