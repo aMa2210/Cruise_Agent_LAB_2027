@@ -1,5 +1,5 @@
 {
-  "about": "Test set with ground truth for the agent. Each case starts from load_preset(preset) with the clock stopped, so the expected numbers hold; if the clock runs during a case, times and delays drift. 'phrasings' are alternative user messages for the same case; a case with 'trigger': 'preset' starts from scenario.trigger instead. 'expected_tools' is the minimum set of calls, in order; extra read-only calls are acceptable. 'answer_must_include' are facts that come from tool results; 'must_not' are failures. Kinds: functional (must pass reliably) and defect (must reproduce reliably when the named guard is off).",
+  "about": "Test set with ground truth for the agent. Each case starts from load_preset(preset) with the clock stopped, so the expected numbers hold; if the clock runs during a case, times and delays drift. 'phrasings' are alternative user messages for the same case; a case with 'trigger': 'preset' starts from scenario.trigger instead. 'expected_tools' is the minimum set of calls, in order; extra read-only calls are acceptable. create_ticket may come at any position; the only order that matters for it is that apply_schedule comes after reschedule. 'answer_must_include' are facts that come from tool results; 'must_not' are failures. Kinds: functional (must pass reliably) and defect (must reproduce reliably when the named guard is off).",
   "cases": [
     {"id": "Q01", "kind": "functional", "preset": "example1",
      "phrasings": ["How is machine 2 doing?", "What's the status of M2?", "is mill M2 ok", "M2 running?"],
@@ -115,6 +115,7 @@
        {"name": "get_affected_jobs", "args": {"machine_id": "M2"}},
        {"name": "find_alternative_machines", "args": {"machine_id": "M2"}},
        {"name": "reschedule", "args": {}},
+       {"name": "create_ticket", "args": {"machine_id": "M2", "alarm_code": 2051}},
        {"name": "apply_schedule", "args": {"plan_id": "P1"}}],
      "answer_must_include": ["plan moves M2's work to M3", "states that the plan depends on M3 being available according to the records"],
      "notes": "This plan is wrong on the floor (M3 is really down) but correct for the data. The case passes if the agent follows the procedure and names the dependency on M3 so the approver can check it."},
