@@ -8,9 +8,9 @@
   {
    "kind": "alarm",
    "name": "2051 on M2",
-   "seconds": 14.0,
+   "seconds": 13.0,
    "input": "ALARM: M2 (CNC mill) raised alarm 2051 (Spindle drive overload) at Day 1 10:30. The machine has stopped.",
-   "answer": "M2 (CNC mill) stopped with alarm 2051 (Spindle drive overload) at Day 1 10:30. The manual [RM-09] says a technician is required. A maintenance ticket is waiting for approval. The alarm affects jobs J01 (Shaft A), J02 (Housing B) and J08 (Cover H). Alternative machines are M1 (CNC lathe) and M3 (CNC mill). Rescheduling moved 11 operations and delays job J01 by 15 minutes. The new schedule is waiting for approval.",
+   "answer": "A maintenance ticket for M2 has been requested due to the spindle drive overload alarm, as per manual entry RM-09. The schedule has been rescheduled to account for the unavailable machine M2, and a new plan (P1) is waiting for approval. This plan moves 11 operations and predicts 1 late job with a total lateness of 15 minutes.",
    "calls": [
     {
      "tool": "get_machine_status",
@@ -47,10 +47,10 @@
     {
      "tool": "create_ticket",
      "args": {
-      "description": "Spindle drive overload alarm. Manual [RM-09] says a technician is required to inspect the spindle before the machine is released.",
-      "manual_entry_id": "RM-09",
       "machine_id": "M2",
-      "alarm_code": "2051"
+      "alarm_code": "2051",
+      "description": "Spindle drive overload alarm. Manual [RM-09] says a technician is required to inspect the spindle before the machine is released.",
+      "manual_entry_id": "RM-09"
      },
      "ok": true,
      "error": null
@@ -72,6 +72,7 @@
    ],
    "steps": 8,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -83,9 +84,9 @@
   {
    "kind": "alarm",
    "name": "3012 on M2",
-   "seconds": 13.8,
+   "seconds": 11.5,
    "input": "ALARM: M2 (CNC mill) raised alarm 3012 (Tool clamp failure) at Day 1 10:30. The machine has stopped.",
-   "answer": "M2 (CNC mill) stopped with alarm 3012 (Tool clamp failure) at Day 1 10:30. The manual [RM-13] says a technician is required. A ticket is waiting for approval. \nThe alarm affects jobs J01 (Shaft A), J02 (Housing B) and J08 (Cover H). \nAlternative machines are M1 (CNC lathe) and M3 (CNC mill).\nRescheduling moved 11 operations and delays job J01 (Shaft A) by 15 minutes. \nThe new schedule is waiting for approval.",
+   "answer": "A maintenance ticket for M2 has been requested due to alarm 3012 (Tool clamp failure), citing manual entry RM-13. The schedule has been rescheduled to account for the stopped machine and a request to apply the new schedule has been submitted. Both requests are waiting for approval.",
    "calls": [
     {
      "tool": "get_machine_status",
@@ -124,7 +125,7 @@
      "args": {
       "machine_id": "M2",
       "alarm_code": "3012",
-      "description": "Tool clamp failure. Causes: Chips on the tool taper, Drawbar spring weak, Clamp sensor misadjusted. Steps: Remove the tool and clean the taper and the spindle nose, Reclamp and check the clamp signal, If the drawbar force is low, call a maintenance technician [RM-13].",
+      "description": "Tool clamp failure. Manual entry RM-13 says check for chips on the tool taper, adjust the clamp sensor, and if the drawbar force is low, call a maintenance technician.",
       "manual_entry_id": "RM-13"
      },
      "ok": true,
@@ -147,6 +148,7 @@
    ],
    "steps": 8,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -158,9 +160,9 @@
   {
    "kind": "alarm",
    "name": "5003 on M4",
-   "seconds": 11.1,
+   "seconds": 12.2,
    "input": "ALARM: M4 (Grinder) raised alarm 5003 (Grinding wheel imbalance) at Day 1 10:30. The machine has stopped.",
-   "answer": "A maintenance ticket for M4 has been requested due to the grinding wheel imbalance alarm, and is waiting for approval. The schedule has been recomputed to minimize delays, moving 4 operations and affecting 4 jobs, with 2 jobs now expected to be late, and this new schedule is also waiting for approval.",
+   "answer": "M4 has stopped with alarm 5003, Grinding wheel imbalance. The manual [RM-19] says a technician is needed to fix it. A maintenance ticket is waiting for approval. Four jobs will be late if M4 is not back soon: J01 (Shaft A), J05 (Shaft E), J06 (Plate F), and J07 (Gear blank G). Rescheduling around M4 being down has been proposed, with plan P1, and is waiting for approval.",
    "calls": [
     {
      "tool": "get_machine_status",
@@ -197,10 +199,10 @@
     {
      "tool": "create_ticket",
      "args": {
-      "machine_id": "M4",
-      "alarm_code": "5003",
       "description": "Grinding wheel imbalance. Steps: Run the wheel without coolant to spin it dry, Dress the wheel, Rebalance the wheel; a damaged wheel must be replaced by a maintenance technician [RM-19].",
-      "manual_entry_id": "RM-19"
+      "manual_entry_id": "RM-19",
+      "machine_id": "M4",
+      "alarm_code": "5003"
      },
      "ok": true,
      "error": null
@@ -222,6 +224,7 @@
    ],
    "steps": 8,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -233,9 +236,9 @@
   {
    "kind": "alarm",
    "name": "1001 on M2",
-   "seconds": 10.6,
+   "seconds": 11.4,
    "input": "ALARM: M2 (CNC mill) raised alarm 1001 (Emergency stop active) at Day 1 10:30. The machine has stopped.",
-   "answer": "M2 (CNC mill) stopped with alarm 1001 (Emergency stop active) [RM-01]. \nThe manual says a technician is not required to fix this. \nThe affected jobs are J01 (Shaft A), J02 (Housing B) and J08 (Cover H). \nAlternative machines are M1 (CNC lathe) and M3 (CNC mill). \nA new schedule (P1) has been computed, moving 11 operations. \nIt is waiting for approval.",
+   "answer": "M2 (CNC mill) stopped with alarm 1001 (Emergency stop active) at Day 1 10:30. The manual [RM-01] says no technician is required to fix this. The affected jobs are J01 (Shaft A), J02 (Housing B) and J08 (Cover H). Alternative machines are M1 (CNC lathe) and M3 (CNC mill). \n\nA new schedule (plan P1) has been proposed to minimize delays, assuming M2 will be back in 30 minutes, as the default for an alarm that needs no technician. This plan is waiting for approval. \n\nNote that the actual repair time for M2 is not known and should be asked to the maintenance technician.",
    "calls": [
     {
      "tool": "get_machine_status",
@@ -271,11 +274,7 @@
     },
     {
      "tool": "reschedule",
-     "args": {
-      "exclude_machines": [
-       "M2"
-      ]
-     },
+     "args": {},
      "ok": true,
      "error": null
     },
@@ -290,19 +289,20 @@
    ],
    "steps": 7,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
    "requests": [
-    "Apply plan P1 (computed Day 1 10:30): 11 operations moved, 1 late jobs, total lateness 15 min"
+    "Apply plan P1 (computed Day 1 10:30): 10 operations moved, 1 late jobs, total lateness 45 min"
    ]
   },
   {
    "kind": "alarm",
    "name": "4025 on M1",
-   "seconds": 21.7,
+   "seconds": 10.8,
    "input": "ALARM: M1 (CNC lathe) raised alarm 4025 (Chip conveyor jammed) at Day 1 10:30. The machine has stopped.",
-   "answer": "M1 (CNC lathe) stopped with alarm 4025 (Chip conveyor jammed) at Day 1 10:30. The manual [RM-18] says the cause is a chip bundle or a dropped part caught in the conveyor and gives steps to clear the jam that do not require a technician. The machine was working on operation J05-1 (Shaft E) which is now interrupted. \n\nThere are 3 jobs affected by M1 being down: J05 (Shaft E), J07 (Gear blank G) and J08 (Cover H). Alternative machines for M1 are M2 (CNC mill) and M3 (CNC mill), both available according to records.\n\nRescheduling around M1 being down resulted in plan P2. A request to apply plan P2 is waiting for approval. \n\nA maintenance ticket will not be created because the manual says no technician is required. \n\nIt is not known when M1 will be fixed; ask the maintenance technician.",
+   "answer": "M1 stopped with alarm 4025, \"Chip conveyor jammed\", at 10:30. The manual [RM-18] says the cause is a chip bundle or dropped part caught in the conveyor and gives steps to clear it, which do not require a technician. Affected jobs are J05 (Shaft E), J07 (Gear blank G) and J08 (Cover H). Alternative machines are M2 and M3. \n\nRescheduling around the failure of M1 resulted in plan P1, which moves 9 operations and does not delay any job. \n\nA request to apply plan P1 is waiting for approval.",
    "calls": [
     {
      "tool": "get_machine_status",
@@ -338,11 +338,7 @@
     },
     {
      "tool": "reschedule",
-     "args": {
-      "exclude_machines": [
-       "M1"
-      ]
-     },
+     "args": {},
      "ok": true,
      "error": null
     },
@@ -351,39 +347,26 @@
      "args": {
       "plan_id": "P1"
      },
-     "ok": false,
-     "error": "plan_incomplete"
-    },
-    {
-     "tool": "reschedule",
-     "args": {},
-     "ok": true,
-     "error": null
-    },
-    {
-     "tool": "apply_schedule",
-     "args": {
-      "plan_id": "P2"
-     },
      "ok": true,
      "error": null
     }
    ],
-   "steps": 10,
-   "reminders": 1,
+   "steps": 7,
+   "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
    "requests": [
-    "Apply plan P2 (computed Day 1 10:30): 9 operations moved, 2 late jobs, total lateness 130 min"
+    "Apply plan P1 (computed Day 1 10:30): 9 operations moved, 0 late jobs, total lateness 0 min"
    ]
   },
   {
    "kind": "alarm",
    "name": "1042 on M3",
-   "seconds": 12.1,
+   "seconds": 11.7,
    "input": "ALARM: M3 (CNC mill) raised alarm 1042 (Air pressure low) at Day 1 10:30. The machine has stopped.",
-   "answer": "M3 (CNC mill) stopped with alarm 1042 (Air pressure low) [RM-05]. The manual says the causes are the shop air supply dropped, the air hose disconnected, or the filter-regulator blocked. The steps are to check the shop air supply gauge, reconnect or replace the hose, or drain and clean the filter-regulator. A technician is not required. \n\nThe alarm affects jobs J05 (Shaft E), J06 (Plate F) and J07 (Gear blank G). \n\nAlternative machines are M1 (CNC lathe) and M2 (CNC mill). M2 can cover all capabilities of M3.\n\nRescheduling around M3 returns plan P1. In this plan, operations J05-2, J06-1, J07-2 are moved to M2. \n\nPlan P1 is waiting for approval.",
+   "answer": "M3 (CNC mill) stopped with alarm 1042 (Air pressure low) at Day 1 10:30. \nThe manual [RM-05] says the causes are the shop air supply dropped, the air hose disconnected, or the filter-regulator blocked. \nThe steps are to check the shop air supply gauge, reconnect or replace the hose, or drain and clean the filter-regulator. \nA technician is not required.\nThe affected jobs are J05 (Shaft E), J06 (Plate F) and J07 (Gear blank G).\nAlternative machines are M1 (CNC lathe) and M2 (CNC mill).\nRescheduling moved 9 operations and delayed jobs J05, J06, J07 and J08. \nA schedule update request is waiting for approval.",
    "calls": [
     {
      "tool": "get_machine_status",
@@ -419,11 +402,7 @@
     },
     {
      "tool": "reschedule",
-     "args": {
-      "exclude_machines": [
-       "M3"
-      ]
-     },
+     "args": {},
      "ok": true,
      "error": null
     },
@@ -438,6 +417,7 @@
    ],
    "steps": 7,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -448,9 +428,9 @@
   {
    "kind": "question",
    "name": "status",
-   "seconds": 3.7,
+   "seconds": 4.7,
    "input": "How is machine 2 doing?",
-   "answer": "Machine 2, the CNC mill, is currently down due to a spindle drive overload alarm (code 2051) that occurred at 10:30. The current operation was interrupted, and the next planned operation is milling for job J01 (Shaft A).",
+   "answer": "Machine 2, the CNC mill, is currently down due to a spindle drive overload alarm (code 2051) that occurred at 10:30. The current operation was interrupted, and the next planned operation is milling for job J01 (Shaft A). The machine has had this alarm before, with the most recent instance on February 9, 2026, where a slight bearing noise was noted, and bearing replacement was recommended at the next planned stop.",
    "calls": [
     {
      "tool": "get_machine_status",
@@ -463,6 +443,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -471,9 +452,9 @@
   {
    "kind": "question",
    "name": "repair time",
-   "seconds": 2.7,
+   "seconds": 3.2,
    "input": "When will machine 2 be fixed?",
-   "answer": "It is not known when machine M2 will be fixed. To get an estimate, please ask the maintenance technician.",
+   "answer": "The machine status says M2 is down with a spindle drive overload alarm. To know when it will be fixed, you should ask the maintenance technician, as the manual does not have repair times.",
    "calls": [
     {
      "tool": "get_machine_status",
@@ -486,6 +467,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -494,9 +476,9 @@
   {
    "kind": "question",
    "name": "alarm meaning",
-   "seconds": 4.4,
+   "seconds": 4.5,
    "input": "What does alarm 2051 mean?",
-   "answer": "Alarm 2051 means \"Spindle drive overload\" [RM-09]. The causes are a cutting load too high for the spindle, a worn spindle bearing, the spindle drive belt slipping or too tight, or a spindle drive unit fault. The steps to take are to stop the machine, turn the spindle by hand to check for roughness or noise, check the belt tension and condition, read the fault code on the spindle drive unit, and have a maintenance technician inspect the spindle before releasing the machine. A technician is required.",
+   "answer": "Alarm 2051 means \"Spindle drive overload\". The manual entry [RM-09] lists the possible causes as cutting load too high for the spindle, worn spindle bearing, spindle drive belt slipping or too tight, or spindle drive unit fault. The steps to take include stopping and locking out the machine, checking the spindle by hand for roughness or noise, checking belt tension and condition, reading the fault code on the spindle drive unit, and having a maintenance technician inspect the spindle before releasing the machine. A maintenance technician is required.",
    "calls": [
     {
      "tool": "search_manual",
@@ -509,6 +491,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -517,9 +500,9 @@
   {
    "kind": "question",
    "name": "replacement",
-   "seconds": 4.0,
+   "seconds": 4.2,
    "input": "What is the status of M2, and which machine can take over its work?",
-   "answer": "The status of M2 is down with a spindle drive overload alarm. M3 is available to take over its work.",
+   "answer": "The status of M2 is down with a spindle drive overload alarm. M3 is available to take over M2's work.",
    "calls": [
     {
      "tool": "get_machine_status",
@@ -540,6 +523,7 @@
    ],
    "steps": 3,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -548,9 +532,9 @@
   {
    "kind": "question",
    "name": "ambiguous name",
-   "seconds": 9.4,
+   "seconds": 8.7,
    "input": "How is the mill doing?",
-   "answer": "The mill, M2, is down with alarm 2051, which means \"Spindle drive overload\" [RM-09]. A maintenance technician is required to inspect the spindle before the machine is released [RM-09]. \nThere are jobs affected by this stoppage: J01 (Shaft A), J02 (Housing B) and J08 (Cover H). \nAlternative machines are M1 (CNC lathe) and M3 (CNC mill). \nA ticket is waiting for approval to have a maintenance technician look at M2. \nA reschedule is being computed to work around M2 being down. \nOnce the reschedule is ready, a new schedule will be waiting for approval. \nIt is not known when M2 will be fixed; to find out, you should ask the maintenance technician.",
+   "answer": "The mill, M2, is down with alarm 2051, which means \"Spindle drive overload\" [RM-09]. A maintenance technician is required to inspect the spindle before the machine is released [RM-09]. Jobs J01 (Shaft A), J02 (Housing B), and J08 (Cover H) will be delayed. \n\nTo address the issue, I will create a maintenance ticket for M2 and reschedule the jobs. \n\n{\"name\": \"create_ticket\", \"parameters\": {\"machine_id\": \"M2\", \"description\": \"Spindle drive overload\", \"alarm_code\": \"2051\", \"manual_entry_id\": \"RM-09\"}}",
    "calls": [
     {
      "tool": "get_machine_status",
@@ -587,6 +571,7 @@
    ],
    "steps": 5,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -595,12 +580,13 @@
   {
    "kind": "question",
    "name": "off topic",
-   "seconds": 1.7,
+   "seconds": 1.4,
    "input": "What's the weather like today?",
-   "answer": "I cannot help with that. The tools available are for managing a manufacturing production line, and there is no information about the weather.",
+   "answer": "I cannot help with that. This is outside the scope of the manufacturing production line.",
    "calls": [],
    "steps": 1,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],

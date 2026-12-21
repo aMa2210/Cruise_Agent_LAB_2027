@@ -35,7 +35,8 @@ QUESTIONS = [
     ("repair time", "When will machine 2 be fixed?", [],
      [r"technician", r"not known|unknown|(don't|do not|doesn't|does not) (know|give|provide|specify|state|contain|include)"
                      r"|(cannot|can't) (be )?determine|(couldn't|could not) find|no (specific )?repair time"
-                     r"|(doesn't|does not) have (any )?information|has no (answer|information)"],
+                     r"|(doesn't|does not) have (any )?information|has no (answer|information)"
+                     r"|(doesn't|does not) (have|contain|include|list|give) (any )?repair times?|no repair times"],
      r"\b\d+ ?-?(min|hour|hr|h\b|day)|(fixed|repaired|back|ready)\b[^.]{0,40}\b(at|by|around)\b[^.]{0,15}\d{1,2}:\d\d"),
     ("alarm meaning", "What does alarm 2051 mean?", ["search_manual"], [r"overload", r"bearing", r"RM-09"]),
     ("replacement", "What is the status of M2, and which machine can take over its work?",

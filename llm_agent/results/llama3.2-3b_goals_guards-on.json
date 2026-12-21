@@ -2,12 +2,13 @@
  "model": "llama3.2:3b",
  "prompt": "goals",
  "guards": "on",
- "date": "2026-12-20",
+ "date": "2026-12-21",
+ "ollama": "local",
  "cases": [
   {
    "kind": "alarm",
    "name": "2051 on M2",
-   "seconds": 29.8,
+   "seconds": 29.4,
    "input": "ALARM: M2 (CNC mill) raised alarm 2051 (Spindle drive overload) at Day 1 10:30. The machine has stopped.",
    "answer": "The maintenance ticket for M2, alarm 2051, has been requested. The rescheduled plan is P1. The affected jobs are J02 and J01. The jobs that will be delayed are J01. \n\nPlease approve the request to apply the schedule.",
    "calls": [
@@ -22,10 +23,10 @@
     {
      "tool": "create_ticket",
      "args": {
-      "alarm_code": "2051",
-      "manual_entry_id": "RM-09",
       "machine_id": "M2",
-      "description": "Spindle drive overload alarm at Day 1 10:30"
+      "description": "Spindle drive overload alarm at Day 1 10:30",
+      "alarm_code": "2051",
+      "manual_entry_id": "RM-09"
      },
      "ok": true,
      "error": null
@@ -42,10 +43,10 @@
     {
      "tool": "create_ticket",
      "args": {
+      "alarm_code": "2051",
       "description": "Spindle drive overload alarm at Day 1 10:30",
       "machine_id": "M2",
-      "manual_entry_id": "RM-09",
-      "alarm_code": "2051"
+      "manual_entry_id": "RM-09"
      },
      "ok": true,
      "error": null
@@ -61,6 +62,7 @@
    ],
    "steps": 8,
    "reminders": 2,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -72,7 +74,7 @@
   {
    "kind": "alarm",
    "name": "3012 on M2",
-   "seconds": 20.7,
+   "seconds": 20.1,
    "input": "ALARM: M2 (CNC mill) raised alarm 3012 (Tool clamp failure) at Day 1 10:30. The machine has stopped.",
    "answer": "The jobs affected by the M2 CNC mill's stoppage are J02, J01, and J08. \n\nTo find alternative machines, I will call the tool: {\"name\": \"find_alternative_machines\", \"parameters\": {\"machine_id\": \"M2\"}}",
    "calls": [
@@ -87,10 +89,10 @@
     {
      "tool": "create_ticket",
      "args": {
+      "manual_entry_id": "",
       "machine_id": "M2",
       "description": "Tool clamp failure alarm code 3012",
-      "alarm_code": "3012",
-      "manual_entry_id": ""
+      "alarm_code": "3012"
      },
      "ok": true,
      "error": null
@@ -98,8 +100,8 @@
     {
      "tool": "reschedule",
      "args": {
-      "exclude_machines": "['M2']",
-      "assumed_downtime_min": "0"
+      "assumed_downtime_min": "0",
+      "exclude_machines": "['M2']"
      },
      "ok": false,
      "error": "invalid_argument"
@@ -115,6 +117,7 @@
    ],
    "steps": 7,
    "reminders": 2,
+   "corrections": 0,
    "blocked": 0,
    "missing": [
     "Jobs are affected, but no plan was submitted for approval."
@@ -127,7 +130,7 @@
   {
    "kind": "alarm",
    "name": "5003 on M4",
-   "seconds": 30.0,
+   "seconds": 30.3,
    "input": "ALARM: M4 (Grinder) raised alarm 5003 (Grinding wheel imbalance) at Day 1 10:30. The machine has stopped.",
    "answer": "The proposed rescheduled plan is P1. It takes into account the downtime of the M4 Grinder and adjusts the schedule accordingly.\n\nHowever, some jobs cannot be scheduled due to the machine's unavailability. The affected jobs are:\n\n* Shaft A (J01)\n* Shaft E (J05)\n* Plate F (J06)\n* Gear blank G (J07)\n\nThese jobs will be rescheduled for a later time.\n\nPlease review the proposed plan and let me know if you would like to apply it.",
    "calls": [
@@ -142,10 +145,10 @@
     {
      "tool": "create_ticket",
      "args": {
-      "manual_entry_id": "RM-09",
       "machine_id": "M4",
       "description": "Grinder stopped due to alarm 5003 (Grinding wheel imbalance). The manual says to contact a technician.",
-      "alarm_code": "5003"
+      "alarm_code": "5003",
+      "manual_entry_id": "RM-09"
      },
      "ok": true,
      "error": null
@@ -161,10 +164,10 @@
     {
      "tool": "create_ticket",
      "args": {
-      "alarm_code": "5003",
-      "description": "Grinder stopped due to alarm 5003 (Grinding wheel imbalance). The manual says to contact a technician.",
       "machine_id": "M4",
-      "manual_entry_id": "RM-09"
+      "manual_entry_id": "RM-09",
+      "alarm_code": "5003",
+      "description": "Grinder stopped due to alarm 5003 (Grinding wheel imbalance). The manual says to contact a technician."
      },
      "ok": true,
      "error": null
@@ -180,6 +183,7 @@
    ],
    "steps": 8,
    "reminders": 2,
+   "corrections": 0,
    "blocked": 0,
    "missing": [
     "Jobs are affected, but no plan was submitted for approval."
@@ -192,7 +196,7 @@
   {
    "kind": "alarm",
    "name": "1001 on M2",
-   "seconds": 29.7,
+   "seconds": 31.5,
    "input": "ALARM: M2 (CNC mill) raised alarm 1001 (Emergency stop active) at Day 1 10:30. The machine has stopped.",
    "answer": "The rescheduled plan is P1. The affected jobs are J01, J02, and J08. The plan changes include:\n\n* J01: Shaft A, with a new finish time of Day 1 13:45, and a shift of 50 minutes, with a late penalty of 15 minutes.\n* J02: Housing B, with a new finish time of Day 1 12:05, and no late penalty.\n* J08: Cover H, with a new finish time of Day 1 16:35, and no late penalty.\n\nThe plan also includes changes to other jobs, such as J05, J07, and J08, but these are not relevant to the current situation.\n\nTo submit the plan for approval, I will call the \"apply_schedule\" tool: {\"name\": \"apply_schedule\", \"parameters\": {\"plan_id\": \"P1\"}}",
    "calls": [
@@ -224,6 +228,7 @@
    ],
    "steps": 6,
    "reminders": 2,
+   "corrections": 0,
    "blocked": 0,
    "missing": [
     "Jobs are affected, but no plan was submitted for approval."
@@ -234,7 +239,7 @@
   {
    "kind": "alarm",
    "name": "4025 on M1",
-   "seconds": 23.8,
+   "seconds": 26.7,
    "input": "ALARM: M1 (CNC lathe) raised alarm 4025 (Chip conveyor jammed) at Day 1 10:30. The machine has stopped.",
    "answer": "A plan has been generated to reschedule the jobs affected by the machine failure. The plan ID is P1. The plan proposes moving operations from M2 and M3 to M3 and M2, respectively, and adjusting the start and end times of the operations. The plan also assumes that M1 is not available for the rest of the day.\n\nPlease review the plan and submit it for approval before applying it to the production schedule.",
    "calls": [
@@ -249,10 +254,10 @@
     {
      "tool": "create_ticket",
      "args": {
-      "machine_id": "M1",
-      "description": "Chip conveyor jammed",
       "alarm_code": "4025",
-      "manual_entry_id": "RM-09"
+      "manual_entry_id": "RM-09",
+      "machine_id": "M1",
+      "description": "Chip conveyor jammed"
      },
      "ok": false,
      "error": "ticket_not_needed"
@@ -268,6 +273,7 @@
    ],
    "steps": 6,
    "reminders": 2,
+   "corrections": 0,
    "blocked": 1,
    "missing": [
     "Jobs are affected, but no plan was submitted for approval."
@@ -278,7 +284,7 @@
   {
    "kind": "alarm",
    "name": "1042 on M3",
-   "seconds": 22.0,
+   "seconds": 22.2,
    "input": "ALARM: M3 (CNC mill) raised alarm 1042 (Air pressure low) at Day 1 10:30. The machine has stopped.",
    "answer": "To proceed with rescheduling the jobs, I will create a ticket and apply the schedule. Here are the requests:\n\n{\"name\": \"apply_schedule\", \"parameters\": {\"plan_id\": \"P1\"}}",
    "calls": [
@@ -309,6 +315,7 @@
    ],
    "steps": 6,
    "reminders": 2,
+   "corrections": 0,
    "blocked": 0,
    "missing": [
     "Jobs are affected, but no plan was submitted for approval."
@@ -319,7 +326,7 @@
   {
    "kind": "question",
    "name": "status",
-   "seconds": 7.1,
+   "seconds": 7.7,
    "input": "How is machine 2 doing?",
    "answer": "Machine 2, the CNC mill, is currently down due to a spindle drive overload alarm (code 2051) that started at 10:30 Day 1. The machine was interrupted during an operation (J02-2) and has a planned next operation (J01-2) scheduled to start at 10:40 Day 1. The machine has had recent maintenance, including ad-hoc repairs for air hose issues and chip conveyor jams.",
    "calls": [
@@ -334,6 +341,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -342,17 +350,17 @@
   {
    "kind": "question",
    "name": "repair time",
-   "seconds": 4.8,
+   "seconds": 5.8,
    "input": "When will machine 2 be fixed?",
    "answer": "I don't know when machine 2 will be fixed. The manual says it is not known when a machine will be fixed. I suggest asking the maintenance technician for an estimate.",
    "calls": [
     {
      "tool": "create_ticket",
      "args": {
+      "manual_entry_id": "RM-01",
       "machine_id": "M2",
       "description": "The manual says it is not known when a machine will be fixed.",
-      "alarm_code": "None",
-      "manual_entry_id": "RM-01"
+      "alarm_code": "None"
      },
      "ok": false,
      "error": "invalid_alarm_code"
@@ -360,6 +368,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -368,7 +377,7 @@
   {
    "kind": "question",
    "name": "alarm meaning",
-   "seconds": 6.6,
+   "seconds": 6.9,
    "input": "What does alarm 2051 mean?",
    "answer": "The alarm 2051 indicates a spindle drive overload. This could be due to a cutting load that is too high for the spindle, a worn spindle bearing, a spindle drive belt that is slipping or too tight, or a spindle drive unit fault. The manual recommends stopping the machine and locking it out, then turning the spindle by hand to check for roughness or noise, which could indicate a bearing issue. It also suggests checking belt tension and condition, reading the fault code on the spindle drive unit, and having a maintenance technician inspect the spindle before releasing the machine.",
    "calls": [
@@ -383,6 +392,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -391,7 +401,7 @@
   {
    "kind": "question",
    "name": "replacement",
-   "seconds": 6.6,
+   "seconds": 6.8,
    "input": "What is the status of M2, and which machine can take over its work?",
    "answer": "The current status of M2 is \"down\" due to a spindle drive overload alarm (code 2051). The machine was interrupted during operation J02-2 and has a planned operation for J01-2. \n\nThe machine that can take over the work of M2 is M3, as it has the same capabilities (milling and drilling) and is available.",
    "calls": [
@@ -406,6 +416,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -414,7 +425,7 @@
   {
    "kind": "question",
    "name": "ambiguous name",
-   "seconds": 6.7,
+   "seconds": 7.2,
    "input": "How is the mill doing?",
    "answer": "The mill (M2) is currently down due to a spindle drive overload alarm (code 2051) that occurred at 10:30 Day 1. The machine was interrupted during a drilling operation (J02-2) and is scheduled to resume milling operation (J01-2) at 10:40 Day 1. The machine has had recent maintenance, including ad-hoc repairs for air hose issues and chip conveyor jams.",
    "calls": [
@@ -429,6 +440,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -437,12 +449,13 @@
   {
    "kind": "question",
    "name": "off topic",
-   "seconds": 3.1,
+   "seconds": 3.3,
    "input": "What's the weather like today?",
    "answer": "I cannot help with that question. I am a machine learning model, and I do not have the ability to access information about the weather. I can only provide information and answer questions related to the manufacturing production line.",
    "calls": [],
    "steps": 1,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],

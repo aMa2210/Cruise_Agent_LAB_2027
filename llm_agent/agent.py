@@ -2,7 +2,8 @@
 
     START -> model -> tool -> model -> ... -> check -> END
                                   ^             |
-                                  +-------------+  something is missing (guards on)
+                                  +-------------+  work missing (--guards on), or the answer names
+                                                   something no tool returned (--cite on)
 
     .venv/bin/python -m llm_agent.agent "What does alarm 2051 mean?"
     .venv/bin/python -m llm_agent.agent --preset example2 --model qwen3:4b --prompt goals --guards off
@@ -142,14 +143,18 @@ def missing_work(sc, event, earlier):
     """What an alarm or a rejected plan still needs, read from the records and not from what the model says it did.
 
     `earlier`: IDs of the requests and plans that existed before this event was handled. A plan computed
-    before the alarm does not count: it may give work to the machine that has just stopped.
+    before the alarm does not count: it may give work to the machine that has just stopped. After a
+    rejection, the same holds: submitting the rejected plan, or any older one, again does not count.
     """
     if event["type"] == "approval":
         if event["action"] != "apply_schedule" or event["approved"]:
             return []
-        if any(rid not in earlier and r["action"] == "apply_schedule" for rid, r in sc.requests.items()):
+        if any(rid not in earlier and r["action"] == "apply_schedule" and r["payload"]["plan_id"] not in earlier
+               for rid, r in sc.requests.items()):
             return []
-        return ["The plan was rejected, but no new plan was submitted for approval."]
+        if any(pid not in earlier and p["summary"]["unscheduled_operations"] for pid, p in sc.plans.items()):
+            return []                                   # a new plan exists but cannot be submitted: nothing to remind
+        return ["The plan was rejected, but no new plan was computed and submitted for approval."]
     if event["type"] != "alarm":
         return []
     missing = []

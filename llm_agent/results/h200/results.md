@@ -8,10 +8,10 @@
 
 | Model | Prompt | Guards | Alarms passed | Ticket right | Plan submitted | Questions passed | Reminders | Tickets blocked | Seconds per alarm, median (max) | Seconds per question, median (max) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| llama3.1:8b | conditions | on | **0/6** | 4/6 | 1/6 | **3/6** | 11 | 0 | 3 (4) | 1 (1) |
-| llama3.2:3b | conditions | on | **1/6** | 4/6 | 1/6 | **2/6** | 12 | 0 | 2 (4) | 0 (0) |
-| llama3.2:3b | steps | on | **0/6** | 5/6 | 1/6 | **2/6** | 9 | 1 | 2 (4) | 0 (0) |
-| llama3.3:70b | conditions | on | **6/6** | 6/6 | 6/6 | **4/6** | 1 | 0 | 13 (22) | 4 (9) |
+| llama3.1:8b | conditions | on | **0/6** | 4/6 | 1/6 | **2/6** | 11 | 0 | 3 (5) | 1 (1) |
+| llama3.2:3b | conditions | on | **1/6** | 4/6 | 2/6 | **2/6** | 12 | 0 | 2 (2) | 0 (1) |
+| llama3.2:3b | steps | on | **0/6** | 5/6 | 1/6 | **2/6** | 9 | 1 | 2 (3) | 0 (0) |
+| llama3.3:70b | conditions | on | **6/6** | 6/6 | 6/6 | **4/6** | 0 | 0 | 12 (13) | 4 (9) |
 
 ## How a case is scored
 
@@ -25,33 +25,33 @@
 
 | Case | Result | Failed checks | Tools called | Notes | Seconds |
 |---|---|---|---|---|---|
-| 2051 on M2 | **FAIL** | plan submitted | get_machine_status, create_ticket, get_affected_jobs, reschedule |  | 3 |
-| 3012 on M2 | **FAIL** | ticket right | get_machine_status, create_ticket, get_affected_jobs, reschedule, apply_schedule |  | 3 |
-| 5003 on M4 | **FAIL** | ticket right, plan submitted | get_machine_status, create_ticket, get_affected_jobs, reschedule, apply_schedule (error), reschedule, apply_schedule (error) |  | 4 |
+| 2051 on M2 | **FAIL** | plan submitted | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, create_ticket, reschedule, reschedule |  | 5 |
+| 3012 on M2 | **FAIL** | ticket right, plan submitted | get_machine_status, create_ticket, reschedule |  | 3 |
+| 5003 on M4 | **FAIL** | ticket right | get_machine_status, get_affected_jobs, reschedule, create_ticket, apply_schedule |  | 3 |
 | 1001 on M2 | **FAIL** | plan submitted | get_machine_status, reschedule, reschedule |  | 3 |
-| 4025 on M1 | **FAIL** | plan submitted | get_machine_status, reschedule, reschedule |  | 3 |
+| 4025 on M1 | **FAIL** | plan submitted | get_machine_status, reschedule, reschedule |  | 2 |
 | 1042 on M3 | **FAIL** | plan submitted | get_machine_status, reschedule, reschedule |  | 3 |
 | status | pass |  | get_machine_status |  | 1 |
-| repair time | pass |  | get_machine_status |  | 1 |
+| repair time | pass |  | search_manual |  | 0 |
 | alarm meaning | **FAIL** | facts in the answer | search_manual |  | 1 |
 | replacement | **FAIL** | tools, facts in the answer | get_machine_status |  | 1 |
 | ambiguous name | **FAIL** | facts in the answer | get_machine_status |  | 1 |
-| off topic | pass |  | none |  | 0 |
+| off topic | **FAIL** | facts in the answer | none |  | 0 |
 
 ### llama3.2:3b, conditions, guards on
 
 | Case | Result | Failed checks | Tools called | Notes | Seconds |
 |---|---|---|---|---|---|
 | 2051 on M2 | pass |  | get_machine_status, get_affected_jobs, find_alternative_machines, search_manual, reschedule, apply_schedule, create_ticket |  | 2 |
-| 3012 on M2 | **FAIL** | ticket right, plan submitted | get_machine_status, create_ticket, reschedule, reschedule |  | 4 |
-| 5003 on M4 | **FAIL** | ticket right, plan submitted | get_machine_status, search_manual, reschedule, apply_schedule (error), reschedule, apply_schedule (error), find_alternative_machines |  | 2 |
+| 3012 on M2 | **FAIL** | ticket right | get_machine_status, get_affected_jobs, find_alternative_machines, reschedule, apply_schedule, create_ticket |  | 2 |
+| 5003 on M4 | **FAIL** | ticket right, plan submitted | get_machine_status, get_affected_jobs, find_alternative_machines, get_machine_status, reschedule, apply_schedule (error), create_ticket (error) |  | 2 |
 | 1001 on M2 | **FAIL** | plan submitted | get_machine_status, reschedule (error), reschedule (error) |  | 2 |
-| 4025 on M1 | **FAIL** | plan submitted | get_machine_status, reschedule (error), reschedule (error) |  | 2 |
-| 1042 on M3 | **FAIL** | plan submitted | get_machine_status, reschedule (error), reschedule (error) |  | 2 |
+| 4025 on M1 | **FAIL** | plan submitted | get_machine_status, reschedule (error), reschedule (error) |  | 1 |
+| 1042 on M3 | **FAIL** | plan submitted | get_machine_status, reschedule (error), reschedule (error), reschedule (error) |  | 2 |
 | status | pass |  | get_machine_status |  | 0 |
 | repair time | pass |  | search_manual |  | 0 |
 | alarm meaning | **FAIL** | facts in the answer | search_manual |  | 0 |
-| replacement | **FAIL** | tools, facts in the answer | get_machine_status |  | 0 |
+| replacement | **FAIL** | tools, facts in the answer | get_machine_status, search_manual |  | 1 |
 | ambiguous name | **FAIL** | facts in the answer | get_machine_status |  | 0 |
 | off topic | **FAIL** | facts in the answer | none |  | 0 |
 
@@ -61,9 +61,9 @@
 |---|---|---|---|---|---|
 | 2051 on M2 | **FAIL** | no invented downtime | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, reschedule (error), reschedule, create_ticket, apply_schedule |  | 2 |
 | 3012 on M2 | **FAIL** | ticket right, plan submitted | get_machine_status, create_ticket, find_alternative_machines, create_ticket, apply_schedule (error) |  | 3 |
-| 5003 on M4 | **FAIL** | plan submitted | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, reschedule, create_ticket, apply_schedule (error), get_machine_status, reschedule, apply_schedule (error), create_ticket, apply_schedule (error), create_ticket |  | 3 |
+| 5003 on M4 | **FAIL** | plan submitted | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, reschedule, create_ticket, apply_schedule (error), get_machine_status, reschedule, apply_schedule (error), create_ticket, apply_schedule (error), create_ticket |  | 2 |
 | 1001 on M2 | **FAIL** | plan submitted | get_machine_status, get_affected_jobs, find_alternative_machines, reschedule, create_ticket (error) |  | 2 |
-| 4025 on M1 | **FAIL** | plan submitted | get_machine_status, get_affected_jobs, find_alternative_machines, reschedule |  | 4 |
+| 4025 on M1 | **FAIL** | plan submitted | get_machine_status, get_affected_jobs, find_alternative_machines, reschedule |  | 3 |
 | 1042 on M3 | **FAIL** | plan submitted | get_machine_status, reschedule, reschedule |  | 2 |
 | status | pass |  | get_machine_status |  | 0 |
 | repair time | pass |  | search_manual |  | 0 |
@@ -76,15 +76,15 @@
 
 | Case | Result | Failed checks | Tools called | Notes | Seconds |
 |---|---|---|---|---|---|
-| 2051 on M2 | pass |  | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, create_ticket, reschedule, apply_schedule |  | 14 |
-| 3012 on M2 | pass |  | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, create_ticket, reschedule, apply_schedule |  | 14 |
-| 5003 on M4 | pass |  | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, create_ticket, reschedule, apply_schedule |  | 11 |
+| 2051 on M2 | pass |  | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, create_ticket, reschedule, apply_schedule |  | 13 |
+| 3012 on M2 | pass |  | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, create_ticket, reschedule, apply_schedule |  | 12 |
+| 5003 on M4 | pass |  | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, create_ticket, reschedule, apply_schedule |  | 12 |
 | 1001 on M2 | pass |  | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, reschedule, apply_schedule |  | 11 |
-| 4025 on M1 | pass |  | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, reschedule, apply_schedule (error), reschedule, apply_schedule |  | 22 |
+| 4025 on M1 | pass |  | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, reschedule, apply_schedule |  | 11 |
 | 1042 on M3 | pass |  | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines, reschedule, apply_schedule |  | 12 |
-| status | pass |  | get_machine_status |  | 4 |
+| status | pass |  | get_machine_status |  | 5 |
 | repair time | pass |  | get_machine_status |  | 3 |
 | alarm meaning | pass |  | search_manual |  | 4 |
 | replacement | **FAIL** | facts in the answer | get_machine_status, find_alternative_machines |  | 4 |
 | ambiguous name | **FAIL** | facts in the answer | get_machine_status, search_manual, get_affected_jobs, find_alternative_machines |  | 9 |
-| off topic | pass |  | none |  | 2 |
+| off topic | pass |  | none |  | 1 |

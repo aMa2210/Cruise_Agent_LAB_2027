@@ -8,7 +8,7 @@
   {
    "kind": "alarm",
    "name": "2051 on M2",
-   "seconds": 2.0,
+   "seconds": 1.9,
    "input": "ALARM: M2 (CNC mill) raised alarm 2051 (Spindle drive overload) at Day 1 10:30. The machine has stopped.",
    "answer": "I have called the tools to answer your question. \n\nPlease note that I have not answered any question yet as none was provided. If you have a question, please ask and I will call the necessary tools to answer it.",
    "calls": [
@@ -56,8 +56,8 @@
     {
      "tool": "reschedule",
      "args": {
-      "assumed_downtime_min": "30",
-      "exclude_machines": "['M2']"
+      "exclude_machines": "['M2']",
+      "assumed_downtime_min": "30"
      },
      "ok": true,
      "error": null
@@ -65,10 +65,10 @@
     {
      "tool": "create_ticket",
      "args": {
+      "machine_id": "M2",
       "description": "Spindle drive overload",
       "alarm_code": 2051,
-      "manual_entry_id": "RM-09",
-      "machine_id": "M2"
+      "manual_entry_id": "RM-09"
      },
      "ok": true,
      "error": null
@@ -84,6 +84,7 @@
    ],
    "steps": 9,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -95,7 +96,7 @@
   {
    "kind": "alarm",
    "name": "3012 on M2",
-   "seconds": 2.7,
+   "seconds": 2.8,
    "input": "ALARM: M2 (CNC mill) raised alarm 3012 (Tool clamp failure) at Day 1 10:30. The machine has stopped.",
    "answer": "The machine M2 (CNC mill) has stopped due to a tool clamp failure alarm code 3012. The machine was stopped at Day 1 10:30. The interrupted operation is J02-2, a drilling operation. The next operation is J01-2, a milling operation. The machine has had recent maintenance, including ad-hoc maintenance ML-020, ML-024, and ML-028.\n\nThe manual requires a technician, but no ticket was requested. Jobs are affected, but no plan was submitted for approval.\n\nAlternative machines that can take over work from M2 are M1 (CNC lathe) and M3 (CNC mill). M1 has drilling capabilities, while M3 has milling and drilling capabilities.\n\nSince no plan was submitted, we cannot apply a schedule yet. We will wait for a human to approve the request.",
    "calls": [
@@ -110,10 +111,10 @@
     {
      "tool": "create_ticket",
      "args": {
+      "manual_entry_id": "RM-09",
       "machine_id": "M2",
       "description": "Tool clamp failure alarm code 3012",
-      "alarm_code": "3012",
-      "manual_entry_id": "RM-09"
+      "alarm_code": "3012"
      },
      "ok": true,
      "error": null
@@ -129,10 +130,10 @@
     {
      "tool": "create_ticket",
      "args": {
-      "description": "Tool clamp failure alarm code 3012",
-      "manual_entry_id": "RM-09",
       "machine_id": "M2",
-      "alarm_code": "3012"
+      "alarm_code": "3012",
+      "description": "Tool clamp failure alarm code 3012",
+      "manual_entry_id": "RM-09"
      },
      "ok": true,
      "error": null
@@ -148,6 +149,7 @@
    ],
    "steps": 8,
    "reminders": 2,
+   "corrections": 0,
    "blocked": 0,
    "missing": [
     "Jobs are affected, but no plan was submitted for approval."
@@ -160,7 +162,7 @@
   {
    "kind": "alarm",
    "name": "5003 on M4",
-   "seconds": 2.6,
+   "seconds": 2.4,
    "input": "ALARM: M4 (Grinder) raised alarm 5003 (Grinding wheel imbalance) at Day 1 10:30. The machine has stopped.",
    "answer": null,
    "calls": [
@@ -207,10 +209,10 @@
     {
      "tool": "create_ticket",
      "args": {
+      "manual_entry_id": "RM-19",
       "machine_id": "M4",
       "description": "Grinding wheel imbalance alarm 5003",
-      "alarm_code": 5003,
-      "manual_entry_id": "RM-19"
+      "alarm_code": 5003
      },
      "ok": true,
      "error": null
@@ -280,6 +282,7 @@
    ],
    "steps": 14,
    "reminders": 1,
+   "corrections": 0,
    "blocked": 0,
    "missing": [
     "Jobs are affected, but no plan was submitted for approval."
@@ -292,7 +295,7 @@
   {
    "kind": "alarm",
    "name": "1001 on M2",
-   "seconds": 2.0,
+   "seconds": 2.1,
    "input": "ALARM: M2 (CNC mill) raised alarm 1001 (Emergency stop active) at Day 1 10:30. The machine has stopped.",
    "answer": "Since the manual entry does not require a technician, we do not need to create a ticket. \n\n{\"name\": \"apply_schedule\", \"parameters\": {\"plan_id\": \"P1\"}}",
    "calls": [
@@ -342,6 +345,7 @@
    ],
    "steps": 8,
    "reminders": 2,
+   "corrections": 0,
    "blocked": 1,
    "missing": [
     "Jobs are affected, but no plan was submitted for approval."
@@ -352,7 +356,7 @@
   {
    "kind": "alarm",
    "name": "4025 on M1",
-   "seconds": 3.5,
+   "seconds": 3.1,
    "input": "ALARM: M1 (CNC lathe) raised alarm 4025 (Chip conveyor jammed) at Day 1 10:30. The machine has stopped.",
    "answer": "The machine M1 (CNC lathe) has stopped due to alarm 4025 (Chip conveyor jammed) at Day 1 10:30. The machine is currently down and has interrupted its current operation, J05-1. The next operation is planned for Day 1 11:25. The machine has had recent maintenance, including ad-hoc maintenance ML-022, ML-025, and ML-029, but the chip conveyor jam is a new issue.\n\nJobs are affected, including J05, J07, and J08. The affected jobs are: J05-1 (interrupted), J07-1 (planned), J08-2 (planned), and J07-3 (planned).\n\nAlternative machines that can take over the work are M2 (CNC mill) and M3 (CNC mill), both of which have available status and shared capabilities with M1. \n\nRescheduling is needed. The rescheduled plan is P1. The unavailable machines are M4 (grinder) and M1 (CNC lathe). The moved operations are: J08-1 (from M2 to M3) and J08-2 (from M1 to M2). The job changes are: J05 (cannot be scheduled), J07 (cannot be scheduled), and J08 (new finish time is Day 1 12:55). The late jobs are empty. The total lateness is 0 minutes. The unscheduled operations are: J05-1, J05-2, J05-3, J07-1, J07-2, J07-3, and J07-4. The assumptions are: M1 is excluded for the whole plan because the caller said it is not available, and operations interrupted by a stop restart from the beginning: J05-1. The depends_on are: M2 (treated as available), M3 (treated as available), and M4 (treated as available). \n\nA ticket needs to be created.",
    "calls": [
@@ -391,6 +395,7 @@
    ],
    "steps": 7,
    "reminders": 2,
+   "corrections": 0,
    "blocked": 0,
    "missing": [
     "Jobs are affected, but no plan was submitted for approval."
@@ -432,6 +437,7 @@
    ],
    "steps": 6,
    "reminders": 2,
+   "corrections": 0,
    "blocked": 0,
    "missing": [
     "Jobs are affected, but no plan was submitted for approval."
@@ -457,6 +463,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -480,6 +487,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -503,6 +511,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -526,6 +535,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -549,6 +559,7 @@
    ],
    "steps": 2,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
@@ -563,6 +574,7 @@
    "calls": [],
    "steps": 1,
    "reminders": 0,
+   "corrections": 0,
    "blocked": 0,
    "missing": [],
    "notes": [],
