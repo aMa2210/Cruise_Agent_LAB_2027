@@ -1,4 +1,4 @@
-# llm_agent: owned by the LLM side
+# llm_agent: the shop-floor agent
 
 The agent answers questions about the machines. When an alarm arrives, it prepares a maintenance ticket and a new schedule for the shift lead to approve. It runs on a small local model through Ollama. See [Status](#status) for what is missing.
 
