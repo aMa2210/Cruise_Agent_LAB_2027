@@ -159,7 +159,7 @@ There are 8 jobs, and the baseline schedule finishes all of them on time. At 10:
 
 ## Simplifying assumptions
 
-1. **The repair time is unknown to the tools.** `reschedule` assumes by default that a stopped machine returns after 240 minutes, and states in its result that this is not a repair estimate. When someone gives an estimate, pass it as `assumed_downtime_min`. The true repair time is set by the event script.
+1. **The repair time is unknown to the tools.** `reschedule` assumes by default that a stopped machine returns after 240 minutes, or after 30 minutes when the manual entry for its alarm says no technician is needed (an alarm missing from the manual counts as needing one). It states in its result which default it used and that this is not a repair estimate. When someone gives an estimate, pass it as `assumed_downtime_min`. The true repair time is set by the event script.
 2. **An interrupted operation starts over from the beginning.**
 3. **Operations never start earlier than planned.** If a machine is repaired early, the operations scheduled on it still start at the times in the plan.
 4. **When a person says a machine is unavailable**, `exclude_machines` removes it from the whole plan. No estimate is made of when it returns.

@@ -199,6 +199,28 @@ def test_alarm_without_action_machine_returns_and_jobs_run_late():
     assert sc.poll_events() == []                               # each event is delivered once
 
 
+def test_default_downtime_depends_on_whether_the_alarm_needs_a_technician():
+    sc = load_preset("normal")
+    sc.push_alarm("M1", 4025)                                   # chip conveyor jam, RM-18: no technician
+    plan = ok(sc, "reschedule")
+    down = next(u for u in plan["unavailable_machines"] if u["machine_id"] == "M1")
+    assert down["until"] == sc.fmt(sc.now + 30)
+    assert any("30 min" in a and "RM-18" in a and "NOT a repair estimate" in a for a in plan["assumptions"])
+    assert sc.truth["repair_done"]["M1"] == sc.now + 20
+    given = ok(sc, "reschedule", assumed_downtime_min=90)       # a human estimate still wins
+    assert any("90 min" in a and "given by the caller" in a for a in given["assumptions"])
+
+    sc = load_preset("normal")
+    sc.push_alarm("M2", 2051)                                   # spindle overload, RM-09: technician
+    plan = ok(sc, "reschedule")
+    assert any("240 min" in a and "default value" in a for a in plan["assumptions"])
+    assert sc.truth["repair_done"]["M2"] == sc.now + 200
+
+    sc = load_preset("normal")
+    sc.push_alarm("M3", 9999)                                   # not in the manual: treated as needing one
+    assert any("240 min" in a for a in ok(sc, "reschedule")["assumptions"])
+
+
 def test_applied_plan_is_executed_as_computed():
     sc = load_preset("example2")
     plan = ok(sc, "reschedule")

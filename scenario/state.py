@@ -136,14 +136,25 @@ class Scenario:
         new, self._cursor = self.events[self._cursor:], len(self.events)
         return [e for e in new if types is None or e["type"] in types]
 
+    # ---------- repair manual ----------
+    def manual_entry(self, code):
+        return next((e for e in self.manual if e["alarm_code"] == code), None)
+
+    def needs_technician(self, code):
+        """False only when the repair manual says the alarm is cleared without a technician."""
+        entry = self.manual_entry(code)
+        return entry is None or entry["technician_required"]
+
     # ---------- interventions (UI / test harness; also used by scripts) ----------
     def push_alarm(self, machine_id, code, repair_min=None):
         m = self.machines[machine_id]
         m["status"], m["alarm"] = "down", {"code": code, "since": self.now}
-        self.truth["repair_done"][machine_id] = self.now + (repair_min or self.settings["default_true_repair_min"])
+        default = self.settings["default_true_repair_min" if self.needs_technician(code)
+                                else "default_true_repair_min_no_technician"]
+        self.truth["repair_done"][machine_id] = self.now + (repair_min or default)
         self._interrupt(machine_id)
         self._track_stoppages()
-        entry = next((e for e in self.manual if e["alarm_code"] == code), None)
+        entry = self.manual_entry(code)
         title = f" ({entry['title']})" if entry else ""
         return self._emit("alarm", f"ALARM: {machine_id} ({m['name']}) raised alarm {code}{title} at "
                                    f"{self.fmt(self.now)}. The machine has stopped.",

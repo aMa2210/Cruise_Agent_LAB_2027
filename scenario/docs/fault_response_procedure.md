@@ -31,7 +31,7 @@ If work can be moved, compute a new schedule and show the shift lead:
 
 - which operations move, and to which machine,
 - which jobs finish later than before, and which will be late,
-- what the plan assumes, in particular how long the stopped machine is assumed to be out. This is a planning assumption and not a repair estimate. If a technician has given an estimate, use it.
+- what the plan assumes, in particular how long the stopped machine is assumed to be out. This is a planning assumption and not a repair estimate. If a technician has given an estimate, use it. Without one, the planning default is 4 hours for an alarm that needs a technician and 30 minutes for one the operator clears by following the manual.
 
 ## 6. Raise a maintenance ticket
 

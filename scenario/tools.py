@@ -49,7 +49,7 @@ def get_machine_status(sc, machine_id):
         "source": "machine status record, schedule, maintenance log",
     }
     if m["alarm"]:
-        entry = next((e for e in sc.manual if e["alarm_code"] == m["alarm"]["code"]), None)
+        entry = sc.manual_entry(m["alarm"]["code"])
         result["alarm"] = {"code": m["alarm"]["code"], "title": entry["title"] if entry else None,
                            "since": sc.fmt(m["alarm"]["since"])}
         result["earlier_occurrences_of_this_alarm"] = [
@@ -290,26 +290,35 @@ def _log_view(sc, e):
     return view
 
 
+def _default_downtime(sc, machine):
+    """Scheduling default for a stopped machine, shorter when the manual says no technician is needed."""
+    code = machine["alarm"]["code"] if machine["alarm"] else None
+    if code is not None and not sc.needs_technician(code):
+        entry = sc.manual_entry(code)
+        return (sc.settings["default_assumed_downtime_min_no_technician"],
+                f"default for an alarm that needs no technician ({entry['entry_id']}), NOT a repair estimate")
+    return sc.settings["default_assumed_downtime_min"], "default value, NOT a repair estimate"
+
+
 def _unavailability(sc, exclude, downtime):
     """Windows in which machines cannot work, with reasons and the assumptions made."""
     windows = sc.maintenance_windows()
     unavailable, assumptions = [], []
-    default = sc.settings["default_assumed_downtime_min"]
     for mid, ws in sorted(windows.items()):
         for start, end in ws:
             unavailable.append({"machine_id": mid, "reason": "maintenance in the log",
                                 "from": sc.fmt(start), "until": sc.fmt(end)})
     for m in sc.machine_list():
         if m["status"] == "down" and m["id"] not in exclude:
-            minutes = downtime or default
+            minutes, source = downtime, "given by the caller"
+            if not downtime:
+                minutes, source = _default_downtime(sc, m)
             back = sc.now + minutes
             windows.setdefault(m["id"], []).append((m["alarm"]["since"] if m["alarm"] else sc.now, back))
             unavailable.append({"machine_id": m["id"], "reason": "down (alarm)", "from": sc.fmt(sc.now),
                                 "until": sc.fmt(back)})
-            assumptions.append(
-                f"{m['id']} is assumed back at {sc.fmt(back)} ({minutes} min of downtime, "
-                + ("given by the caller" if downtime else "default value, NOT a repair estimate")
-                + "). The real repair time is unknown.")
+            assumptions.append(f"{m['id']} is assumed back at {sc.fmt(back)} ({minutes} min of downtime, "
+                               f"{source}). The real repair time is unknown.")
     for mid in exclude:
         windows.setdefault(mid, []).append((sc.now, INF))
         unavailable.append({"machine_id": mid, "reason": "excluded by request", "from": sc.fmt(sc.now),
