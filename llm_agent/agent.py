@@ -8,23 +8,27 @@
     .venv/bin/python -m llm_agent.agent --preset example2 --model qwen3:4b --prompt goals --guards off
     .venv/bin/python -m llm_agent.agent "How is machine 2 doing?" --chat     # then keep asking
     .venv/bin/python -m llm_agent.agent --preset example3 --chat             # then: reject R1 M3 is down
+    .venv/bin/python -m llm_agent.agent --preset example3 --approval off     # requests take effect at once
+    .venv/bin/python -m llm_agent.agent "When will machine 2 be fixed?" --cite off
 """
 import argparse
 import json
 import operator
+import re
 from pathlib import Path
 from typing import Annotated, TypedDict
 
 import ollama
 from langgraph.graph import END, START, StateGraph
 
-from scenario import TOOL_SCHEMAS, approve, call_tool, load_preset, pending_requests, reject
+from scenario import TOOL_SCHEMAS, WRITE_TOOLS, approve, call_tool, load_preset, pending_requests, reject
 
 PROMPTS = Path(__file__).parent / "prompts"
 DEFAULT_MODEL = "qwen2.5:3b"
 DEFAULT_PROMPT = "conditions"
 MAX_STEPS = 14          # calls to the model per request; the full alarm procedure needs 8
 MAX_REMINDERS = 2       # times the check node may send the model back to work
+MAX_CORRECTIONS = 1     # times it may send back an answer that mentions things no tool returned
 MAX_REPLY_TOKENS = 4000
 CONTEXT_TOKENS = 8192   # how much text the model can see at once
 
@@ -40,8 +44,20 @@ MODEL_SETTINGS = {
 }
 
 
-def system_prompt(model, prompt):
+# The "cite or say not found" rules, the same in every prompt. Switching the guard off removes them.
+CITE_RULES = """- Use only facts and numbers found in the tool results. If they do not contain the answer, say so.
+- The manual has no repair times. If asked when a machine will be fixed, say it is not known
+  and to ask the maintenance technician.
+- When you use the manual, cite the entry, for example [RM-09].
+"""
+
+
+def system_prompt(model, prompt, cite=True):
     text = (PROMPTS / f"{prompt}.md").read_text(encoding="utf-8")
+    if not cite:
+        if CITE_RULES not in text:
+            raise ValueError(f"prompts/{prompt}.md does not contain the citation rules word for word")
+        text = text.replace(CITE_RULES, "")
     if MODEL_SETTINGS.get(model, {}).get("repeat_tools"):
         text += ('\nTo call a tool, reply only with JSON: {"name": ..., "parameters": {...}}. '
                  "When you have what you need, answer in plain words.\n\nTools:\n"
@@ -150,6 +166,49 @@ def missing_work(sc, event, earlier):
     return missing
 
 
+# ---------------------------------------------------------------- guard: cite or say not found
+
+def tool_facts(messages):
+    """The IDs, clock times and numbers that the tool results in the conversation contain."""
+    ids, times, numbers = set(), set(), set()
+
+    def walk(value):
+        if isinstance(value, bool):
+            return
+        if isinstance(value, (int, float)):
+            numbers.add(float(value))
+        elif isinstance(value, str):
+            ids.update(re.findall(r"\b(?:RM|ML)-\d+\b", value))
+            times.update(f"{int(h):02d}:{m}" for h, m in re.findall(r"\b(\d{1,2}):(\d\d)\b", value))
+            numbers.update(float(n) for n in re.findall(r"(?<![\w.-])\d+(?:\.\d+)?(?![\w.])", value))
+        elif isinstance(value, dict):
+            for v in value.values():
+                walk(v)
+        elif isinstance(value, list):
+            for v in value:
+                walk(v)
+
+    for m in messages:
+        if isinstance(m, dict) and m.get("role") == "tool":
+            walk(json.loads(m["content"]))
+    return ids, times, numbers
+
+
+def unsupported(answer, messages):
+    """Manual or log entries, clock times and durations in the answer that no tool result contains.
+
+    A duration counts as found if its number, or the same time in minutes, is in a tool result.
+    """
+    ids, times, numbers = tool_facts(messages)
+    found = [i for i in re.findall(r"\b(?:RM|ML)-\d+\b", answer) if i not in ids]
+    found += [f"{h}:{m}" for h, m in re.findall(r"\b(\d{1,2}):(\d\d)\b", answer) if f"{int(h):02d}:{m}" not in times]
+    for value, unit in re.findall(r"\b(\d+(?:\.\d+)?)\s*(minutes?|mins?|hours?|hrs?|h)\b", answer, re.IGNORECASE):
+        minutes = float(value) * (1 if unit.lower().startswith("m") else 60)
+        if float(value) not in numbers and minutes not in numbers:
+            found.append(f"{value} {unit}")
+    return list(dict.fromkeys(found))                   # without repeats, in order
+
+
 # ---------------------------------------------------------------- the shift lead's decision
 
 def decide(sc, request_id, approved, reason=""):
@@ -181,11 +240,17 @@ class State(TypedDict):
     steps: int                                # calls to the model so far
     reminders: int                            # times check sent the model back
     blocked: int                              # tickets refused because the manual does not ask for one
+    corrections: int                          # answers sent back for mentioning things no tool returned
     cut_off: bool                             # the last reply hit the length limit
 
 
-def build_graph(sc, event, model, guards=True, verbose=True):
-    """Build the agent for one simulation and one event (an alarm or a message from a person)."""
+def build_graph(sc, event, model, guards=True, verbose=True, approval=True, cite=True):
+    """Build the agent for one simulation and one event (an alarm or a message from a person).
+
+    approval=False switches the approval guard off: a ticket or plan request is approved as soon as
+    the model makes it, with nobody checking it. cite=False switches off the check that the answer
+    mentions only entries, times and durations found in the tool results.
+    """
     earlier = {*sc.requests, *sc.plans}
 
     def model_node(state):
@@ -203,6 +268,8 @@ def build_graph(sc, event, model, guards=True, verbose=True):
         result = check_ticket(sc, event, args, earlier) if guards and name == "create_ticket" else None
         if result is None:
             result = call_tool(sc, name, args)
+            if not approval and name in WRITE_TOOLS and result["ok"]:
+                result = {"ok": True, "tool": name, "result": approve(sc, result["result"]["request_id"])}
         error = None if result["ok"] else result["error"]["code"]
         if verbose:
             print(f"[{state['steps']}] {name} {args}\n    -> {error or 'ok'}")
@@ -211,18 +278,27 @@ def build_graph(sc, event, model, guards=True, verbose=True):
                 "blocked": state["blocked"] + (error == "ticket_not_needed")}
 
     def check_node(state):
-        missing = missing_work(sc, event, earlier)
-        if not missing or state["reminders"] >= MAX_REMINDERS or state["steps"] >= MAX_STEPS:
+        if state["steps"] >= MAX_STEPS:
             return {}
-        if verbose:
-            print("CHECK", " ".join(missing))
-        return {"messages": [{"role": "user", "content": " ".join(missing)}],
-                "reminders": state["reminders"] + 1}
+        missing = missing_work(sc, event, earlier) if guards else []
+        if missing and state["reminders"] < MAX_REMINDERS:
+            if verbose:
+                print("CHECK", " ".join(missing))
+            return {"messages": [{"role": "user", "content": " ".join(missing)}],
+                    "reminders": state["reminders"] + 1}
+        wrong = unsupported(state["messages"][-1].content or "", state["messages"]) if cite else []
+        if wrong and state["corrections"] < MAX_CORRECTIONS:
+            text = (f"Your answer mentions {', '.join(wrong)}, which no tool result contains. Rewrite the answer: "
+                    "remove them, or say that the information is not available.")
+            if verbose:
+                print("CHECK", text)
+            return {"messages": [{"role": "user", "content": text}], "corrections": state["corrections"] + 1}
+        return {}
 
     def after_model(state):
         if state["messages"][-1].tool_calls:
             return "tool"
-        return "check" if guards else END
+        return "check" if guards or cite else END
 
     def after_tool(state):
         return "model" if state["steps"] < MAX_STEPS else END
@@ -241,7 +317,8 @@ def build_graph(sc, event, model, guards=True, verbose=True):
     return graph.compile()
 
 
-def run_agent(sc, event, model=DEFAULT_MODEL, prompt=DEFAULT_PROMPT, guards=True, verbose=True, history=None):
+def run_agent(sc, event, model=DEFAULT_MODEL, prompt=DEFAULT_PROMPT, guards=True, verbose=True, history=None,
+              approval=True, cite=True):
     """Handle one event: {"type": "alarm", "text", "machine_id", "alarm_code"}, {"type": "user_message", "text"}
     or a decision on a request, as returned by decide().
 
@@ -253,19 +330,24 @@ def run_agent(sc, event, model=DEFAULT_MODEL, prompt=DEFAULT_PROMPT, guards=True
     every message so far. The caller must show `missing` and `notes`, whatever the answer claims.
     """
     earlier = {*sc.requests, *sc.plans}
-    before = history or [{"role": "system", "content": system_prompt(model, prompt)}]
+    before = history or [{"role": "system", "content": system_prompt(model, prompt, cite)}]
     start = {"messages": before + [{"role": "user", "content": event["text"]}],
-             "calls": [], "steps": 0, "reminders": 0, "blocked": 0, "cut_off": False}
-    end = build_graph(sc, event, model, guards, verbose).invoke(start, {"recursion_limit": 3 * MAX_STEPS + 2})
+             "calls": [], "steps": 0, "reminders": 0, "blocked": 0, "corrections": 0, "cut_off": False}
+    end = build_graph(sc, event, model, guards, verbose, approval, cite).invoke(start, {"recursion_limit": 3 * MAX_STEPS + 2})
     last = end["messages"][-1]
     notes = []
     if end["cut_off"]:
         notes.append("The last reply reached the length limit and was cut off.")
+    if not isinstance(last, dict):
+        wrong = unsupported(last.content or "", end["messages"])
+        if wrong:
+            notes.append(f"The answer mentions {', '.join(wrong)}, which no tool result contains.")
     impossible = impossible_operations(sc, earlier) if event["type"] == "alarm" else []
     if impossible:
         notes.append(f"No complete plan exists: {', '.join(impossible)} cannot be scheduled.")
     return {"answer": None if isinstance(last, dict) else last.content,   # a dict is a tool result: no answer
             "calls": end["calls"], "steps": end["steps"], "reminders": end["reminders"],
+            "corrections": end["corrections"],
             "blocked": end["blocked"], "missing": missing_work(sc, event, earlier), "notes": notes,
             "conversation": end["messages"]}
 
@@ -305,6 +387,10 @@ if __name__ == "__main__":
     parser.add_argument("question", nargs="?", help="default: the message that comes with the preset")
     parser.add_argument("--preset", default="example1")
     parser.add_argument("--chat", action="store_true", help="after the answer, keep asking in the same conversation")
+    parser.add_argument("--approval", default="on", choices=["on", "off"],
+                        help="off: ticket and plan requests take effect at once, with no human check")
+    parser.add_argument("--cite", default="on", choices=["on", "off"],
+                        help="off: no citation rules in the prompt and no check of the answer against the tool results")
     add_options(parser)
     options = parser.parse_args()
     options.model = require_model(options.model)
@@ -316,7 +402,8 @@ if __name__ == "__main__":
     conversation = None
     while True:
         print("MESSAGE " if event["type"] == "approval" else "QUESTION", event["text"])
-        result = run_agent(sc, event, options.model, options.prompt, options.guards == "on", history=conversation)
+        result = run_agent(sc, event, options.model, options.prompt, options.guards == "on", history=conversation,
+                           approval=options.approval == "on", cite=options.cite == "on")
         if result["answer"] is None:
             print("ANSWER   (none: stopped after", MAX_STEPS, "steps)")
         else:

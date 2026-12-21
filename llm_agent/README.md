@@ -15,6 +15,8 @@ ollama pull qwen2.5:3b
 .venv/bin/python -m llm_agent.agent --preset example2 --model qwen3:4b --prompt goals --guards off
 .venv/bin/python -m llm_agent.agent "How is machine 2 doing?" --chat
 .venv/bin/python -m llm_agent.agent --preset example3 --chat
+.venv/bin/python -m llm_agent.agent --preset example3 --approval off
+.venv/bin/python -m llm_agent.agent "When will machine 2 be fixed?" --cite off
 ```
 
 Without a question, the agent handles the message that comes with the preset. With `--chat` you can keep writing after each answer, in the same conversation. The program also lists the requests waiting for approval, and you can answer as the shift lead with `approve R1` or `reject R1 M3 is down`. The defaults are `qwen2.5:3b`, prompt `conditions` and guards on. That is the best of the 3B setups, but it passes only 2 alarms out of 6. Once the model is downloaded, everything runs offline.
@@ -41,14 +43,16 @@ START -> model -> tool -> model -> ... -> check -> END
 
 `check` runs when the model says it has finished an alarm. It looks at the requests recorded in the simulation and, if a ticket or a plan is missing, tells the model so and sends it back, at most twice. A plan computed before the alarm does not count.
 
-`--guards on|off` switches two guards:
+Four guards can be switched off, so that the defect cases of the test set can show what goes wrong without them. Each switch is separate, so a defect can be traced to one guard.
 
-| Guard | What it does |
-|---|---|
-| Ticket block | Refuses a ticket when the manual says the machine's alarm does not need a technician. If the ticket was already requested, returns that request instead of creating a second one |
-| `check` node | Reminds the model of missing work. The benchmark counts the reminders |
+| Switch | Guard | What it does when on |
+|---|---|---|
+| `--guards` | Ticket block | Refuses a ticket when the manual says the machine's alarm does not need a technician. If the ticket was already requested, returns that request instead of creating a second one |
+| `--guards` | `check`: missing work | Reminds the model of a missing ticket or plan, at most twice. The benchmark counts the reminders |
+| `--approval` | Approval | Ticket and plan requests wait for the shift lead. When off, they are approved as soon as the model makes them |
+| `--cite` | Cite or say not found | The prompt asks the model to use only tool results, cite the manual and say when something is not known. `check` also compares the answer with the tool results: every manual or log entry (`RM-09`, `ML-020`), clock time and duration must appear in them. If not, the model is sent back once to rewrite the answer. When off, the rules are removed from the prompt and the answer is not checked |
 
-The project design has two other guards, approval and "cite or say not found". They have no switch yet. Approval is always on, because the write tools only create requests. Citing the manual is only an instruction in the prompt.
+The citation check only looks for the text in the tool results. It does not know whether a cited entry is the right one: a maintenance log entry such as `ML-020` passes, because it exists, even when the model presents it as the manual. A duration passes if its number, or the same time in minutes, is in a tool result. Whatever the switch, the program prints a `NOTE` when the final answer still mentions something that no tool returned. On the 178 answers saved in `results/`, it flags 13, and all the ones we read are real mistakes: mostly `RM-09` cited without calling `search_manual`, copied from the example in the prompt, and delays the model computed itself.
 
 A conversation can go on: `run_agent` returns every message so far as `conversation`, and the next call takes it as `history` and adds the new message at the end. The model then sees the earlier questions, tool results and answers, so "When will it be fixed?" after "How is machine 2 doing?" is about M2. The step and reminder counts start again at each message.
 
@@ -90,6 +94,7 @@ Limits of these numbers:
 - Results can change slightly between runs even at temperature 0. We repeated three setups, and in two alarms the final text changed while the tool calls stayed the same.
 - The alarm score checks the requests and ignores the text written for the shift lead. That text should cite the manual entry and state the assumed downtime, and often does not.
 - A conversation grows with every message. One alarm and one follow-up already take about 5,100 of the 8,192 tokens the model sees, so a long conversation will not fit. Nothing warns about this yet.
+- The benchmark runs were made before the citation check existed. It is on by default, so new runs can differ: an answer may be sent back once and rewritten.
 - The `conditions` prompt gained two rules on rejected plans after these runs, taken from sections 7 and 8 of the fault response procedure: believe the shift lead when a machine is not available, and use the return time they give. The benchmark cases contain no rejection, but the runs with `conditions` used the shorter prompt. Without them, when a request was rejected because "M3 is down for maintenance" (the ticket, by mistake, not the plan), `llama3.3:70b` checked the records and told the shift lead that M3 was running.
 - A rejected plan could not be tried with `qwen2.5:3b`: in examples 2 and 3 it computes a plan but does not submit it, so there is nothing to reject. `check` does not verify that the new plan follows the reason given, for example that it leaves out M3.
 - With a follow-up, `qwen2.5:3b` understands which machine "it" is, but on "When will it be fixed?" it answers without calling `search_manual` and gets the manual wrong: it cites a maintenance log entry and says no technician is needed.
@@ -137,7 +142,7 @@ Phases are those of the roadmap in the presentation.
 |---|---|
 | 0. Model choice (gate A) | Three small models compared on the laptop, none reliable on alarms. On a GPU server `llama3.3:70b` passes all 6 alarms, so model size is the limit. The success rate required to pass the gate is not defined |
 | 2. Agent loop | Works, also with follow-up messages in the same conversation (`--chat`). The benchmark does not test follow-ups yet |
-| 3. Permissions and guards | Requests wait for approval, and the agent is told the outcome (`decide`). The approval and citation guards have no switch |
+| 3. Permissions and guards | All four guards have a switch. Requests wait for approval and the agent is told the outcome (`decide`). With `--cite off`, `qwen2.5:3b` invents a repair time ("about 2 hours"), as case Q03 expects |
 | 4. Interface | Not started. `streamlit` is not in `requirements.txt` |
 | 5. Test set (gate B) | Not started. 7 of the 25 cases (Q02, Q03, A02, A03, A04, S02, S03) first need follow-up messages or the missing switches |
 
